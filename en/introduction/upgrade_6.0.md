@@ -395,9 +395,40 @@ private SqlToyDao sqlToyDao;
 
 The JDK 8 counterpart is **5.6.100.jre8**, which mirrors this release and additionally fills the long-missing `SqlToyDao` bean in the spring-boot-starter (Boot 2 users can now `@Autowired SqlToyDao` directly).
 
-## 17. Recommended Upgrade Steps
+## 17. What's New in 6.0.15
 
-1. Upgrade the dependency version numbers uniformly to 6.0.14 (starter / spring / solon-plugin use the same version as core);
+Two new configurations (**off/empty by default — zero behaviour change**) plus routine dependency upgrades; no API changes and no behavioural changes, so existing projects need no upgrade actions.
+
+**1. `ignore-entity-schema`: ignore entity-configured schema for cross-database deployments**
+
+Entities often hard-wire the source database schema via `@Entity(schema="xxx")` or `tableName="schema.table"`, and that schema ends up inside every SQL the framework generates — after a database switch the names no longer match and you get "table not found". When enabled, the schema is stripped at entity parse time; object operations, cascades, sharding, lambda joins, autoDDL existence checks and foreign-key ordering all rely on the **connection default schema**; multi-tenant setups that switch schemas per connection work the same way. It only affects entity annotations — hand-written SQL must be adjusted on your own. Full story: [Database Migration Guide](en/introduction/db_migration.md).
+
+```yaml
+spring:
+   sqltoy:
+      ignore-entity-schema: true   # solon: solon.sqltoy.ignoreEntitySchema
+```
+
+**2. `distribute-id-key-namespace`: namespace for distributed-ID counter keys**
+
+Isolates the counters of same-named tables when several apps/databases share one Redis. Final key shape `SQLTOY_GL_ID:<namespace>:<tableName>[:<signature>]` (the `SQLTOY_GL_ID:` label is fixed and kept); an empty namespace keeps the legacy key. Full story: [Distributed ID namespace](en/primarykey/distribute_id_namespace.md).
+
+```yaml
+spring:
+   sqltoy:
+      distribute-id-key-namespace: db1   # solon: solon.sqltoy.distributeIdKeyNamespace
+```
+
+**3. Routine dependency upgrades**
+
+- `solon` 4.1.1 → 4.2.0 (solon-plugin; redisx stays 1.8.6);
+- `clickhouse-jdbc` 0.11.2 → 0.11.3 (test-scope smoke driver);
+- `vastbase-jdbc` stays 2.16.1v: since 2.17.1p the upstream driver shades the whole `org.postgresql.*` class set, shadowing the real postgresql driver; upgrade once upstream restores its own package names;
+- all other dependencies verified against Maven Central as already at the latest stable releases.
+
+## 18. Recommended Upgrade Steps
+
+1. Upgrade the dependency version numbers uniformly to 6.0.15 (starter / spring / solon-plugin use the same version as core);
 2. Search globally for `parallQuery` / `ParallQuery` and change them to `parallelQuery` / `ParallelQuery` (an IDE rename is enough);
 3. If you have custom `DataSourceCallbackHandler` implementations, adjust the `doConnection` signature to take a `DBProfile` parameter;
 4. If you reference the framework internal utility classes listed in the table above, adjust the imports to their new package locations;

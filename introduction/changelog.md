@@ -4,6 +4,7 @@
 
 | 版本 | 要点 | 详见 |
 | --- | --- | --- |
+| **6.0.15** | **两个新配置**：`ignore-entity-schema`（切库部署忽略实体 schema，解析期生效，autoDDL 存在性检查/外键排序自动回退连接 schema）；`distribute-id-key-namespace`（分布式 ID 计数 key 命名空间，多应用/多库共用 Redis 隔离同名表，`SQLTOY_GL_ID` 固定标签保留）；依赖例行升级（solon 4.2.0、clickhouse-jdbc 0.11.3）；默认关闭/空，零行为变化 | [十七、6.0.15](introduction/upgrade_6.0.md) · [换库迁移](introduction/db_migration.md) · [分布式 ID 命名空间](primarykey/distribute_id_namespace.md) |
 | **6.0.14** | solon 插件 `@Db` 支持注入 `SqlToyDao`（`DbManager` 按数据源缓存、上下文切换随其余缓存清空）；无 core 改动、无依赖变更；JDK 8 线 5.6.100.jre8 同步并补齐 starter 的 `SqlToyDao` bean | [十六、6.0.14](introduction/upgrade_6.0.md) · [Solon 集成](config/solon.md) |
 | **6.0.13** | **树形与集合计算 O(n²)→O(n)**（分组挂接、父节点探测+索引、旋转类别索引）；**树形 id/pid 类型容错**（修 bigint id 对 int pid 全被当根节点）；**复合键改逐列列表**消除拼接撞键；**排序按比较对判型**不再因混合类型抛异常；MapperUtils 三处丢值/空指针修复与副本语义承诺；缓存与正则收口；**3 处行为变更**（负数 end 语义、reverse 交换次数、环比首末行） | [十五、6.0.13](introduction/upgrade_6.0.md) |
 | **6.0.12** | **单实体对象化 updateFetch**（锁查询→回调修改→只更新不插入）；**lambda 编程式缓存翻译**（按查询声明，注解式共存、不受通道切换影响）；**数组/集合字段与参数**（元素组件类型解析、参数按元素列表渲染）；geometry 族 DDL 按目标库匹配转化 | [十四、6.0.12](introduction/upgrade_6.0.md) · [对象 CRUD](crud/sqltoy_crud.md) · [Lambda 条件](query/lambda_query.md) |

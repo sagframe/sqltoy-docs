@@ -52,6 +52,10 @@ spring.sqltoy.defaultDataSource=crmDataSource
 #spring.sqltoy.dialectConfig.xxx=yyy
 # 不同数据库方言的映射(Map)，如把未内置的库按某方言处理：OSCAR-->oracle
 #spring.sqltoy.dialectMap.OSCAR=oracle
+# 切库部署(6.0.15+)：忽略实体上配置的 schema(@Entity(schema=..) 与 tableName="schema.table" 隐含前缀)，
+# 统一依赖连接默认 schema；解析期生效，autoDDL 存在性检查、外键排序自动回退连接当前 schema。
+# 详见「换库迁移适配指引」
+#spring.sqltoy.ignore-entity-schema=false
 # 跨库适配验证：任意查询会在这些数据源上重放一次(数组)，用于产品化多库测试
 #spring.sqltoy.redoDataSources[0]=oracleDB
 # 数据库保留字，逗号分隔(对象操作自动兼容；自定义 sql 跨库时按此适配)
@@ -99,6 +103,10 @@ spring.sqltoy.cacheType=caffeine
 #spring.sqltoy.dynamicFecthCacheManager=...
 # 分布式 id key 的缓存天数(一般基于 redis，避免长期占用空间)，多少天失效
 #spring.sqltoy.distributeIdCacheExpireDays=30
+# 分布式 id 计数 key 的命名空间(6.0.15+)：多应用/多库共用同一 Redis 时隔离同名表计数器
+# 最终 key: SQLTOY_GL_ID:<namespace>:<tableName>[:<signature>]，SQLTOY_GL_ID 为固定框架标签不被替代；
+# 同一逻辑库的所有实例须配置相同命名空间。详见「分布式 ID 命名空间」
+#spring.sqltoy.distribute-id-key-namespace=app1
 ```
 
 ## 五、函数适配（跨库）

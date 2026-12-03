@@ -395,9 +395,40 @@ private SqlToyDao sqlToyDao;
 
 JDK 8 线对应 **5.6.100.jre8**，同步本版内容，并补齐了 spring-boot-starter 的 `SqlToyDao` bean（Boot2 用户可直接 `@Autowired SqlToyDao`）。
 
-## 十七、升级步骤建议
+## 十七、6.0.15 更新说明
 
-1. 依赖版本号统一升级为 6.0.14（starter / spring / solon-plugin 与 core 同版本）；
+两个新增配置（**默认关闭/空，零行为变化**）+ 依赖例行升级；无 API 变更、无行为变更，存量项目升级零动作。
+
+**1. `ignore-entity-schema`：切库部署忽略实体 schema**
+
+实体常用 `@Entity(schema="xxx")` 或 `tableName="schema.table"` 把源库 schema 固化进框架生成的 SQL，切库后 schema 对不上即报"表不存在"。开启后解析期直接剥离，对象操作、级联、分表、lambda join、autoDDL 存在性检查与外键排序统一走**连接默认 schema**；多租户按连接切 schema 的场景同样适用。只影响实体注解，手写 SQL 需自行调整。完整说明见[换库迁移适配指引](introduction/db_migration.md)。
+
+```yaml
+spring:
+   sqltoy:
+      ignore-entity-schema: true   # solon: solon.sqltoy.ignoreEntitySchema
+```
+
+**2. `distribute-id-key-namespace`：分布式 ID 计数 key 命名空间**
+
+多应用/多库共用同一个 Redis 时，隔离同名表的计数器。最终 key 形态 `SQLTOY_GL_ID:<namespace>:<tableName>[:<signature>]`（`SQLTOY_GL_ID:` 为固定框架标签，不被替代）；空命名空间保持历史 key 不变。完整说明见[分布式 ID 命名空间](primarykey/distribute_id_namespace.md)。
+
+```yaml
+spring:
+   sqltoy:
+      distribute-id-key-namespace: db1   # solon: solon.sqltoy.distributeIdKeyNamespace
+```
+
+**3. 依赖例行升级**
+
+- `solon` 4.1.1 → 4.2.0（solon-plugin；redisx 1.8.6 不变）；
+- `clickhouse-jdbc` 0.11.2 → 0.11.3（test scope 冒烟驱动）；
+- `vastbase-jdbc` 保持 2.16.1v：2.17.1p 起上游把整个 `org.postgresql.*` 类集内嵌进驱动 jar，会遮蔽真正的 postgresql 驱动，待上游恢复独立包名后再升级；
+- 其余依赖经 Maven Central 核对均已是最新正式版。
+
+## 十八、升级步骤建议
+
+1. 依赖版本号统一升级为 6.0.15（starter / spring / solon-plugin 与 core 同版本）；
 2. 全局搜索 `parallQuery` / `ParallQuery`，改为 `parallelQuery` / `ParallelQuery`（IDE 重命名即可）；
 3. 如有自定义 `DataSourceCallbackHandler` 实现，把 `doConnection` 签名调整为 `DBProfile` 参数；
 4. 如引用了上表所列框架内部工具类，按新包位置调整 import；

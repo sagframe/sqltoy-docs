@@ -44,6 +44,7 @@
     * [TDengine Time-Series Support](en/dialect/sqltoy_tdengine.md)
 * Primary Key & DDL
     * [Primary Key Strategies](en/primarykey/sqltoy_primarykey.md)
+    * [Distributed ID Namespace (shared Redis)](en/primarykey/distribute_id_namespace.md)
     * [POJO to DDL](en/primarykey/sqltoy_ddl.md)
 * Enterprise Features
     * [Multi-Tenancy](en/enterprise/sqltoy_multitenant.md)

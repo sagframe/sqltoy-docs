@@ -96,6 +96,8 @@ A fuller real configuration (macro composition plus source fields):
 
 Generating keys with redis requires a `RedisTemplate` on the application side.
 
+> When several apps/databases share one Redis, use `spring.sqltoy.distribute-id-key-namespace` (6.0.15+) to namespace the counter keys and isolate same-named tables — see [Distributed ID namespace](en/primarykey/distribute_id_namespace.md).
+
 ### @BusinessId and generateBizId
 
 At the configuration level **a table supports only one** business key. When a table needs several, use the `@BusinessId` annotation together with `generateBizId` and assign the values yourself:

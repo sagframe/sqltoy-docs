@@ -96,6 +96,8 @@ redis 策略属于**业务主键**范畴（订单号、单据号这类有规则�
 
 使用 redis 生成主键需要应用侧定义 `RedisTemplate`。
 
+> 多应用/多库共用同一个 Redis 时，用 `spring.sqltoy.distribute-id-key-namespace`（6.0.15+）给计数 key 加命名空间，隔离同名表计数器，详见[分布式 ID 命名空间](primarykey/distribute_id_namespace.md)。
+
 ### @BusinessId 注解与 generateBizId
 
 配置层面**一张表只支持一个**业务主键。当一个表涉及多个业务主键时，用 `@BusinessId` 注解 + `generateBizId` 自行生成后赋值：

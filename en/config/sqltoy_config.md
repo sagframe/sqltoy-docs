@@ -53,6 +53,11 @@ spring.sqltoy.defaultDataSource=crmDataSource
 #spring.sqltoy.dialectConfig.xxx=yyy
 # Dialect mapping for different databases (Map), e.g. treat a non-built-in database as a certain dialect: OSCAR-->oracle
 #spring.sqltoy.dialectMap.OSCAR=oracle
+# Cross-database migration (6.0.15+): ignore the schema configured on entities (@Entity(schema=..) and the
+# implicit "schema.table" prefix in tableName); everything relies on the connection default schema.
+# Takes effect at entity parse time; autoDDL existence checks and foreign-key ordering fall back to the
+# connection's current schema. See the "Cross-database migration guide"
+#spring.sqltoy.ignore-entity-schema=false
 # Cross-database adaptation verification: any query is replayed once on these datasources (array), for productized multi-database testing
 #spring.sqltoy.redoDataSources[0]=oracleDB
 # Database reserved words, comma-separated (object operations handle them automatically; custom sql adapts accordingly when running across databases)
@@ -100,6 +105,11 @@ spring.sqltoy.cacheType=caffeine
 #spring.sqltoy.dynamicFecthCacheManager=...
 # Number of days to cache distributed id keys (usually redis-based, to avoid long-term space usage); expires after that many days
 #spring.sqltoy.distributeIdCacheExpireDays=30
+# Namespace for distributed id counter keys (6.0.15+): isolates same-named tables when several
+# apps/databases share one Redis. Final key: SQLTOY_GL_ID:<namespace>:<tableName>[:<signature>];
+# SQLTOY_GL_ID is the fixed framework label and is not replaced. All instances of the same logical
+# database must use the same namespace. See "Distributed ID namespace"
+#spring.sqltoy.distribute-id-key-namespace=app1
 ```
 
 ## 5. Function Adaptation (Cross-Database)

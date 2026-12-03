@@ -22,10 +22,13 @@ spring.sqltoy.functionConverts=default
 spring.sqltoy.reservedWords=maxvalue,minvalue
 # 代理库/配置方言与真实方言不一致场景（如 OceanBase 按 mysql 配置），变体查找跟随真实方言
 spring.sqltoy.realDialectFirst=true
+# 切库部署(6.0.15+)：忽略实体上配置的 schema，统一依赖连接默认 schema
+spring.sqltoy.ignore-entity-schema=true
 ```
 
 - 函数适配覆盖 `nvl/ifnull/coalesce`、`to_char/date_format`、`decode`、`group_concat/listagg/string_agg`、`sysdate/now/current_timestamp`、`trunc/date_trunc`、`uuid`、`date_add` 等常见差异；不能安全转换的形态**响亮保留**（原样交目标库报错），绝不静默改写，见[方言自适配与函数扩展](dialect/sqltoy_function.md)；
-- `<sql dialect="...">` 按指定方言固化解析、`realDialectFirst` 真实方言优先匹配变体，同见该章 2.1、2.2 节。
+- `<sql dialect="...">` 按指定方言固化解析、`realDialectFirst` 真实方言优先匹配变体，同见该章 2.1、2.2 节；
+- **`ignore-entity-schema`（6.0.15+）**：历史项目里实体常用 `@Entity(schema="xxx")` 或 `tableName="schema.table"` 把源库 schema 固化进了框架生成的 SQL，切库后 schema 命名对不上就会报"表不存在"。开启后解析期直接剥离，所有对象操作、级联、分表、lambda join、autoDDL 存在性检查与外键排序统一走**连接默认 schema**（`current schema`），业务代码与注解零改造；多租户按连接切 schema 的场景同样适用。注意它只影响**实体注解**的 schema，手写 SQL 里的 `schema.table` 需自行调整；新旧系统共用 Redis 做分布式 ID 时，配合 `distribute-id-key-namespace` 隔离同名表计数器，见[分布式 ID 命名空间](primarykey/distribute_id_namespace.md)。
 
 ## 三、SQL 改造层：按差异类型分类处理
 

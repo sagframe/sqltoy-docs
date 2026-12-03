@@ -44,6 +44,7 @@
     * [TDengine 时序数据库支持](dialect/sqltoy_tdengine.md)
 * 主键与 DDL
     * [主键策略介绍](primarykey/sqltoy_primarykey.md)
+    * [分布式 ID 命名空间(共用 Redis)](primarykey/distribute_id_namespace.md)
     * [POJO 生成表结构 DDL](primarykey/sqltoy_ddl.md)
 * 企业级特性
     * [多租户支持](enterprise/sqltoy_multitenant.md)
