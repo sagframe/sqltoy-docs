@@ -233,12 +233,12 @@ Page next = lightDao.elastic().sql("es_staff_sql").resultType(StaffVO.class).fin
 
 **runtime 34 个单测**：配置根绑定语义、Lettuce 生成器（嵌入式 Redis 复核真实 key/命名空间/批量/过期）、Caffeine 翻译缓存、并行线程池、`QuarkusMongoQuery` 三级连接来源与资源释放。
 
-**deployment 96 个集成测试**（`@QuarkusTest` 真实运行时 90 + `QuarkusExtensionTest` 扩展单元测试 6）：启动装配与 autoDDL、零配置实体发现（Jandex）、CRUD 往返（含继承字段/统一赋值）、`@OneToOne` 级联加载、自定义主键生成器（含**声明在父类上**与 `@bean(name)` 容器复用）、`@Transactional` 提交/整体回滚（实体+xml sql 混用）、多数据源按名解析与 sql 级路由、默认分页、并行查询线程池、扩展点（bean 名称/类名/类型校验）、缓存翻译（ehcache + caffeine 双 profile）、嵌入式 Redis 分布式 ID、`updateSaveFetch` 实体代理预生成、`@DefaultBean` 覆盖语义、配置类型校验、启动日志健康检查、`function-converts` 应用内函数类、**native 登记探针 12 项逐条断言**（登记结果作为生成资源随应用归档隔离，避免多 profile 增强交错覆盖）。
+**deployment 99 个集成测试**（`@QuarkusTest` 真实运行时 93 + `QuarkusExtensionTest` 扩展单元测试 6）：启动装配与 autoDDL、零配置实体发现（Jandex）、CRUD 往返（含继承字段/统一赋值）、`@OneToOne` 级联加载、自定义主键生成器（含**声明在父类上**与 `@bean(name)` 容器复用）、`@Transactional` 提交/整体回滚（实体+xml sql 混用）、多数据源按名解析与 sql 级路由、默认分页、并行查询线程池、扩展点（bean 名称/类名/类型校验）、缓存翻译（ehcache + caffeine 双 profile）、嵌入式 Redis 分布式 ID、`updateSaveFetch` 实体代理预生成、`@DefaultBean` 覆盖语义、配置类型校验、启动日志健康检查、`function-converts` 应用内函数类、**native 登记探针 12 项逐条断言**（登记结果作为生成资源随应用归档隔离，避免多 profile 增强交错覆盖）。
 
 **Docker 真实服务验证**（`sqltoy-orm-quarkus-deployment/docker`，PostgreSQL / MongoDB / Elasticsearch 三件套，服务不可达时对应用例自动跳过）：
 
-- **MongoDB 8.0**：`<mql>` 条件块判空剔除、`fields` 别名与缓存翻译、`$gt` 运算符、参数对象按属性名匹配、`getOne`/`findTop`/`findPage`、聚合管道；三条连接来源路径（容器 `MongoDatabase` bean / 容器 `MongoClient` bean / 自建客户端）各跑一遍全部用例，共 27 例。
+- **MongoDB 8.0**：`<mql>` 条件块判空剔除、`fields` 别名与缓存翻译、`$gt` 运算符、参数对象按属性名匹配、`getOne`/`findTop`/`findPage`、聚合管道、**重复调用不重复建连接池**（以服务端 `serverStatus.connections.current` 黑盒观测）；三条连接来源路径（容器 `MongoDatabase` bean / 容器 `MongoClient` bean / 自建客户端）各跑一遍全部用例，共 30 例。
 - **Elasticsearch 9.5.7**：端点装配（多地址/单地址、超时、认证抢占开关）、DSL 查询与条件块、`findTop`/`findPage`、terms 聚合、原生 SQL 与游标顺序分页、端点切换与自定义 url、错误响应转 `DataAccessException`，共 10 例。
-- **`mvn test -Prealdb`**：整套用例切到 PostgreSQL 18（每次应用启动前重置两个库的 schema，autoDDL 重建），并启用 PG 专项用例——jsonb 列类型/路径取值/条件查询/更新回读、sequence 主键生成并回写、批量保存与 `saveOrUpdate` 的 insert/update 分支、`updateSaveFetch` 回读数据库当前行、pgvector 与 postgis 扩展类型（镜像未提供时跳过）。该模式下 **103 例全绿**（`@QuarkusTest` 97 + 扩展单元测试 6）。
+- **`mvn test -Prealdb`**：整套用例切到 PostgreSQL 18（每次应用启动前重置两个库的 schema，autoDDL 重建），并启用 PG 专项用例——jsonb 列类型/路径取值/条件查询/更新回读、sequence 主键生成并回写、批量保存与 `saveOrUpdate` 的 insert/update 分支、`updateSaveFetch` 回读数据库当前行、pgvector 与 postgis 扩展类型（镜像未提供时跳过）。该模式下 **106 例全绿**（`@QuarkusTest` 100 + 扩展单元测试 6）。
 
 **未验证**：真实 native 镜像编译（本机无 GraalVM/MSVC 环境）。native 登记齐备性由构建步骤探针在 JVM 层逐项断言，真实 native 编译需在具备 GraalVM 21+ 的环境执行。
