@@ -20,6 +20,7 @@
     * [Traditional Spring Setup](en/config/traditional_spring.md)
     * [Pure Java Usage](en/config/pure_java.md)
     * [Solon Integration Reference](en/config/solon.md)
+    * [Quarkus Integration Reference](en/config/quarkus.md)
     * [XML Schema Guide](en/config/xml_schemas.md)
 * Object Operations
     * [Object CRUD](en/crud/sqltoy_crud.md)
