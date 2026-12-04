@@ -181,6 +181,7 @@ Class-name extension points accept either a **CDI bean name** (reuses container 
 - Dev-mode hot restart: JVM-static configs require full restart
 - Sharding strategy bean-style config not applicable; use `data-source-selector` extension point
 - `mongo-query-class` can be overridden; built-in `QuarkusMongoQuery` requires mongodb-driver-sync
+- **Deprecated API pending migration**: `@DefaultBean` is `@Deprecated(forRemoval)` since Quarkus 4.0; the official replacement is `@Reserve + @Priority` (equivalent to `@Reserve @Priority(0)`), but `@Reserve` is not yet present in the 4.0.1 arc/CDI artifacts, so the extension keeps `@DefaultBean` until the baseline provides it (yield semantics unchanged). Datasource resolution already uses `AgroalDataSourceUtil` instead of the equally for-removal `DataSources`.
 
 ## Demo
 

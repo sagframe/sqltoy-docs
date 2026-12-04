@@ -222,7 +222,8 @@ Page next = lightDao.elastic().sql("es_staff_sql").resultType(StaffVO.class).fin
 - 命名数据源经 `quarkus.datasource."name".*` 配置，sql.xml 中 `dataSource="name"` 路由；
 - `mongo-query-class` 可覆盖为自定义实现；默认内置 `QuarkusMongoQuery`（需 mongodb-driver-sync）；
 - dev 模式热重启后 JVM 级静态配置（`default-page-size`、`distribute-id-key-namespace`、`function-converts` 等）不生效，需完全重启；
-- 分库分表策略的 bean 式配置不适用（Spring bean 机制），可通过 `data-source-selector` 扩展点实现。
+- 分库分表策略的 bean 式配置不适用（Spring bean 机制），可通过 `data-source-selector` 扩展点实现；
+- **待迁移的过时 API**：`@DefaultBean` 自 Quarkus 4.0 起标记 `@Deprecated(forRemoval)`，官方替代为 `@Reserve + @Priority`（等价 `@Reserve @Priority(0)`），但 `@Reserve` 在 4.0.1 的 arc/CDI 制品中尚未提供，故扩展暂沿用 `@DefaultBean`，待基线升级后迁移（退让语义不变）。数据源解析已改用 `AgroalDataSourceUtil`（替代同样标记 forRemoval 的 `DataSources`）。
 
 ## 九、演示项目
 
