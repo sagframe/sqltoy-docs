@@ -1,13 +1,13 @@
 # Upgrade to 6.0.x
 
-Changes and notes for upgrading from 5.6.x to 6.0.12 (the 6.0 line). All changes have been verified against the 6.0 source code.
+Changes and notes for upgrading from 5.6.x to 6.0.16 (the 6.0 line). All changes have been verified against the 6.0 source code.
 
 ## 1. Environment Requirements
 
 | Item | Requirement |
 | --- | --- |
 | JDK | **17+** (targeting Spring Boot 3/4); JDK 8 projects should use `5.6.100.jre8` (core fully synced with 6.0.14, including the API/package changes in sections 2/3 of this guide; also works with the quickvo-maven-plugin) |
-| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.12 |
+| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.16; Quarkus users additionally add `sagacity-sqltoy-quarkus:1.0.0` (independent version line) |
 | Configuration parameters | Two parameters are added on top of the 58 `spring.sqltoy.*` parameters of 6.0.2: `realDialectFirst` (new in 6.0.3) and `ddlLowerOrUpper` (exposed as a starter property since 6.0.3); all other parameters are unchanged (parameters added in later versions are covered in their respective sections below and are all optional), and existing configuration files need no adjustment |
 
 ## 2. API Changes (Code Changes Required)
@@ -426,12 +426,77 @@ spring:
 - `vastbase-jdbc` stays 2.16.1v: since 2.17.1p the upstream driver shades the whole `org.postgresql.*` class set, shadowing the real postgresql driver; upgrade once upstream restores its own package names;
 - all other dependencies verified against Maven Central as already at the latest stable releases.
 
-## 18. Recommended Upgrade Steps
+## 18. What's New in 6.0.16
 
-1. Upgrade the dependency version numbers uniformly to 6.0.15 (starter / spring / solon-plugin use the same version as core);
+This release has **one breaking API change, one default-value change and one new platform requirement**; everything else is fixes. No SQL semantics changed.
+
+**1. Official Quarkus extension (new modules, requires Java 21)**
+
+Two artifacts are added: `sagacity-sqltoy-quarkus` (runtime) and `sagacity-sqltoy-quarkus-deployment` (deployment). The extension follows an **independent version line** (first release `1.0.0`, not the core version) and targets Quarkus 4.0.1 / **Java 21**; Quarkus 3.x LTS (Java 17) is not supported. Spring and Solon projects need no action — there is simply one more optional platform. See [Quarkus Integration](en/config/quarkus.md).
+
+**2. Breaking change: `SqlUtil.SQL_INJECTION_KEY_WORDS` is now private**
+
+The public `static String[]` could be re-pointed or mutated at runtime, bypassing the `SqlToyContext` "first initialisation wins" guard and weakening the SQL-injection keyword validation. It is now a private volatile field with `getSqlInjectionKeyWords()` / `setSqlInjectionKeyWords()` (defensive copies on both read and write) plus a test-only `restoreDefaultSqlInjectionKeyWords()`.
+
+Upgrade action: if your code assigned the field or modified its elements, call the setter or use the `sqlInjectionRegexes` configuration instead:
+
+```java
+SqlUtil.setSqlInjectionKeyWords(new String[] { "keyword1", "keyword2" });
+```
+
+```properties
+# Spring / Solon / Quarkus respectively: sqlInjectionRegexes, sqlInjectionRegexes, sql-injection-regexes
+spring.sqltoy.sqlInjectionRegexes[0]=^(SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE)\b
+```
+
+Note: a regex that itself contains commas must use the indexed `[0]` form; the comma-separated form splits it into several regexes.
+
+**3. New `sqlHighlight`: ANSI syntax highlighting of the debug execution report (off by default)**
+
+```properties
+# Spring: spring.sqltoy.sqlHighlight / Solon: solon.sqltoy.sqlHighlight / Quarkus: quarkus.sqltoy.sql-highlight
+#spring.sqltoy.sqlHighlight=true
+```
+
+When enabled, the "internal sql / sql with parameters inlined" sections of the execution report are coloured by dialect family (mysql/oracle/pg/sqlserver/clickhouse/generic) — keywords, strings, numbers and comments. The `NO_COLOR` environment variable turns it off. Boundaries:
+
+- default `false`; when off, the output is byte-for-byte unchanged;
+- it only affects **terminal display**: files and CI logs will contain ANSI escape codes, so enable it only in debug + console environments;
+- highlighting applies to the displayed text only; structured models such as slow SQL (`OverTimeSql`) always keep the ANSI-free original;
+- it stacks with `sqlFormater` (format first, then highlight);
+- JVM-wide static setting: the first `SqlToyContext` to initialise wins.
+
+**4. Default change: task pool `await-termination-seconds` from -1 to 30**
+
+On shutdown the framework now waits up to 30 seconds for parallel-query / batch tasks to finish. What happens on timeout differs by framework:
+
+| Framework | Behaviour after timeout |
+| --- | --- |
+| Spring | Handled by `ThreadPoolTaskExecutor`: only logs a warning, does not interrupt running tasks |
+| Solon / Quarkus | Forcibly `shutdownNow()`, interrupting running tasks |
+
+To keep the old behaviour (no wait on shutdown) set `-1` or `0`:
+
+```properties
+#spring.sqltoy.taskExecutor.awaitTerminationSeconds=-1
+```
+
+**5. Fixes (no code changes required)**
+
+- **Class loading under child class loaders**: nine `Class.forName` call sites now go through the TCCL-first `BeanUtil.loadClass` (custom ID generators, distributed-ID generators, JSON providers, `functionConverts` custom function classes, translate `service="class name"`, Mongo query implementations, JSON column POJO types, etc.). Quarkus / DevTools style environments where application classes live in a child class loader could previously fail to load them, sometimes silently.
+- **AOT / native**: Spring and Solon entity registration now walks the superclass chain and `@OneToOne`/`@OneToMany` cascade types recursively, and writes the build-time entity list into a resource merged at runtime (previously inherited fields were lost under native and autoDDL created no tables); a single `.sql.xml` in `sqlResources` is registered as an exact resource; keys are registered as resources only in `classpath:` form.
+- **Function adaptation**: the legacy package-path normalisation in `FunctionUtils` now only applies to built-in function classes, so an application's own function class is no longer rewritten to a non-existent class and the whole `functionConverts` list silently dropped.
+- **Formatter**: without druid on the classpath `sqlFormater` no longer throws `NoClassDefFoundError` (reflective call; missing or failing formatting falls back to the raw SQL).
+- **Dynamic SQL**: cleanup of dangling `and`/`or` after `#[...]` removal now uses explicit Unicode character classes, so JDK 17 and JDK 21 produce identical results (`\b` is ASCII-only from JDK 21).
+- **DDL**: column names, primary keys, indexes, foreign keys and partition keys are quoted consistently for reserved words; Oracle multi-statement table creation now probes support and falls back to executing statements one by one.
+- **Quarkus**: single-file `translate-config` inside jars being missed at build time, `@Startup` initialisation ordering, Lettuce clients shared per URI with reference counting, build-time collection parsing aligned with runtime, etc. — details in `changelog.md` item 7 in the core project.
+
+## 19. Recommended Upgrade Steps
+
+1. Upgrade the dependency version numbers uniformly to 6.0.16 (starter / spring / solon-plugin use the same version as core); for Quarkus add `sagacity-sqltoy-quarkus:1.0.0` (independent version line, requires Java 21);
 2. Search globally for `parallQuery` / `ParallQuery` and change them to `parallelQuery` / `ParallelQuery` (an IDE rename is enough);
 3. If you have custom `DataSourceCallbackHandler` implementations, adjust the `doConnection` signature to take a `DBProfile` parameter;
 4. If you reference the framework internal utility classes listed in the table above, adjust the imports to their new package locations;
 5. **Projects using sqltoy-plus**: migrate to `org.sagacity.sqltoy.lambda` following the checklist in section 10.2, remove the sqltoy-plus dependency and `@EnableSqlToyPlus`, and regression-test the two behaviour changes (`getOne()` with multiple matches, unconditional update/delete);
-6. **Projects building native images**: confirm GraalVM 25+, configure `packagesToScan`, register `native-reflection-classes/packages` as needed, and add entities that use `updateSaveFetch` to `native-entity-proxies`; on GitHub Actions set `distribution: graalvm` in `actions/setup-java` (`graalvm-community` was removed by setup-java v4, see the [GraalVM Native Image guide](tools/graalvm_native.md));
+6. **Projects building native images**: confirm GraalVM 25+, configure `packagesToScan`, register `native-reflection-classes/packages` as needed, and add entities that use `updateSaveFetch` to `native-entity-proxies`; on GitHub Actions set `distribution: graalvm` in `actions/setup-java` (`graalvm-community` was removed by setup-java v4, see the [GraalVM Native Image guide](en/tools/graalvm_native.md));
 7. Startup verification: watch the SQL output in debug mode and run business regression tests (prioritize cache translate, pagination, parallel query and lambda conditions); unit tests that assert SQL text must be updated to the `:p1…` parameter names.

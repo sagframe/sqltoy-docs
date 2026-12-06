@@ -9,16 +9,16 @@ sqltoy 通过独立的 `sagacity-sqltoy-solon-plugin` 模块支持 [Solon](https
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-solon-plugin</artifactId>
     <!-- 与 core 保持同版本号 -->
-    <version>6.0.14</version>
+    <version>6.0.16</version>
 </dependency>
 ```
 
-- 基于 **Solon 4.1.1** 构建，传递依赖 `solon-aot`、`solon-data`；
+- 基于 **Solon 4.2.0** 构建，传递依赖 `solon-aot`、`solon-data`；
 - 数据源由 Solon 容器管理（HikariCP、Druid 等连接池自行注册为 bean），sqltoy 不重复托管。
 
 ## 二、配置（solon.sqltoy 前缀）
 
-配置前缀为 **`solon.sqltoy`**（兼容旧前缀 `sqltoy`）；属性名与 Spring 版 `spring.sqltoy.*` 几乎一一对应，参数含义直接参阅[sqltoy 配置参数](config/sqltoy_config.md)即可：
+配置前缀为 **`solon.sqltoy`**（兼容旧前缀 `sqltoy`）；属性名与 Spring 版 `spring.sqltoy.*` 几乎一一对应（中划线风格对应为驼峰，如 `spring.sqltoy.sql-highlight` ↔ `solon.sqltoy.sqlHighlight`、`ignore-entity-schema` ↔ `ignoreEntitySchema`），参数含义直接参阅[sqltoy 配置参数](config/sqltoy_config.md)即可：
 
 ```yaml
 solon.sqltoy:

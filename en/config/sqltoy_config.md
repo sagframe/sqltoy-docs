@@ -29,8 +29,16 @@ spring.sqltoy.scriptCheckIntervalSeconds=2
 spring.sqltoy.delayCheckSeconds=300
 # Whether to throw an exception and terminate when a duplicate sqlId is found, default true; if false, the later definition overrides the earlier one
 spring.sqltoy.breakWhenSqlRepeat=true
-# sql log output formatter: defaultSqlFormater or default (uses druid's sql formatting, requires druid on the classpath)
+# sql log output formatter: defaultSqlFormater or default (uses druid's sql formatting, requires druid on the classpath;
+# if druid is missing the reflective call fails and the raw SQL is printed, without affecting business code)
 spring.sqltoy.sqlFormater=defaultSqlFormater
+# ANSI syntax highlighting for the debug execution report (6.0.16+), default false; colours keywords/strings/numbers/comments
+# by dialect family (mysql/oracle/pg/sqlserver/clickhouse/generic); the NO_COLOR environment variable disables it
+# Stacks with sqlFormater (format first, then highlight); highlighting only affects the displayed text, structured models
+# such as slow SQL always keep the ANSI-free original
+# Only meaningful on a terminal: files and CI logs will contain escape codes, so enable it in debug+console environments only
+# JVM-wide static setting: the first SqlToyContext to initialise wins
+#spring.sqltoy.sqlHighlight=false
 ```
 
 ## 2. Datasources and Dialects
@@ -235,8 +243,10 @@ spring.sqltoy.taskExecutor.queueCapacity=200
 spring.sqltoy.taskExecutor.keepAliveSeconds=60
 # Whether to wait for tasks to complete on shutdown, default true
 spring.sqltoy.taskExecutor.waitForTasksToCompleteOnShutdown=true
-# Await termination timeout (seconds), default -1
-spring.sqltoy.taskExecutor.awaitTerminationSeconds=-1
+# Seconds to wait for tasks to finish on shutdown, default 30 (6.0.16; previously -1); <=0 means do not wait
+# Spring delegates to ThreadPoolTaskExecutor: on timeout it only logs a warning and does not interrupt running tasks
+# Solon/Quarkus forcibly shutdownNow() on timeout or interrupt
+#spring.sqltoy.taskExecutor.awaitTerminationSeconds=30
 ```
 
 ## 10. NoSQL (Elasticsearch)

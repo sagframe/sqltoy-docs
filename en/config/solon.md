@@ -9,16 +9,16 @@ sqltoy supports the [Solon](https://solon.noear.org/) framework through the stan
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-solon-plugin</artifactId>
     <!-- keep the same version number as core -->
-    <version>6.0.14</version>
+    <version>6.0.16</version>
 </dependency>
 ```
 
-- Built against **Solon 4.1.1**, with transitive dependencies on `solon-aot` and `solon-data`;
+- Built against **Solon 4.2.0**, with transitive dependencies on `solon-aot` and `solon-data`;
 - Datasources are managed by the Solon container (register connection pools such as HikariCP as beans yourself); sqltoy does not manage them a second time.
 
 ## 2. Configuration (the solon.sqltoy prefix)
 
-The configuration prefix is **`solon.sqltoy`** (the legacy prefix `sqltoy` is still honored); property names map almost one-to-one to the Spring version's `spring.sqltoy.*` — refer directly to [sqltoy Configuration Parameters](en/config/sqltoy_config.md) for their meanings:
+The configuration prefix is **`solon.sqltoy`** (the legacy prefix `sqltoy` is still honored); property names map almost one-to-one to the Spring version's `spring.sqltoy.*` (kebab-case becomes camelCase, e.g. `spring.sqltoy.sql-highlight` ↔ `solon.sqltoy.sqlHighlight`, `ignore-entity-schema` ↔ `ignoreEntitySchema`) — refer directly to [sqltoy Configuration Parameters](en/config/sqltoy_config.md) for their meanings:
 
 ```yaml
 solon.sqltoy:

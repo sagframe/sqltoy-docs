@@ -4,13 +4,13 @@
 
 | Item | Requirement |
 | --- | --- |
-| JDK | **17+** (the 6.0 line requires JDK 17 and targets Spring Boot 3/4); for JDK 8 projects use `5.6.100.jre8` (core fully synced with 6.0.14, also works with the quickvo-maven-plugin) |
+| JDK | **17+** (the 6.0 line requires JDK 17 and targets Spring Boot 3/4); **the Quarkus extension requires Java 21**; for JDK 8 projects use `5.6.100.jre8` (core fully synced with 6.0.14, also works with the quickvo-maven-plugin) |
 | Build tool | Maven 3.6+ or Gradle |
 | Database | Any JDBC database (MySQL/Oracle/PostgreSQL/Dameng/GaussDB/SQL Server/DB2, etc.; see [Supported Databases](en/introduction/db_list.md)) |
 | Connection pool | Druid, HikariCP or any other connection pool (sqltoy is not bound to a connection pool) |
 
 > [!NOTE]
-> For version numbers, refer to the latest release on [Maven Central](https://mvnrepository.com/artifact/com.sagframe/sagacity-sqltoy); this article uses `6.0.12` as an example.
+> For version numbers, refer to the latest release on [Maven Central](https://mvnrepository.com/artifact/com.sagframe/sagacity-sqltoy); this article uses `6.0.16` as an example.
 
 ## 2. Add Dependencies
 
@@ -22,7 +22,7 @@ Choose the corresponding artifact according to the framework you use (the groupI
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-spring-starter</artifactId>
-    <version>6.0.14</version>
+    <version>6.0.16</version>
 </dependency>
 ```
 
@@ -32,7 +32,7 @@ Choose the corresponding artifact according to the framework you use (the groupI
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-spring</artifactId>
-    <version>6.0.14</version>
+    <version>6.0.16</version>
 </dependency>
 ```
 
@@ -42,10 +42,20 @@ Choose the corresponding artifact according to the framework you use (the groupI
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-solon-plugin</artifactId>
-    <version>6.0.14</version>
+    <version>6.0.16</version>
 </dependency>
 ```
 
+**Quarkus (6.0.16+, requires Java 21)**
+
+```xml
+<dependency>
+    <groupId>com.sagframe</groupId>
+    <artifactId>sagacity-sqltoy-quarkus</artifactId>
+    <!-- independent version line, not synced with core -->
+    <version>1.0.0</version>
+</dependency>
+```
 **Pure Java**: just include the core package `sagacity-sqltoy`; see [How to Use sqltoy in a Pure Java Project](en/config/pure_java.md).
 
 ## 3. Connection Pool and Datasource

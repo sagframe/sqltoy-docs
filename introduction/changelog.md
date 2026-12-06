@@ -4,6 +4,7 @@
 
 | 版本 | 要点 | 详见 |
 | --- | --- | --- |
+| **6.0.16** | **Quarkus 正式扩展**（`sagacity-sqltoy-quarkus` runtime + deployment，独立版本线 1.0.0，基线 Quarkus 4.0.1 / **Java 21**）；**破坏性变更**：`SqlUtil.SQL_INJECTION_KEY_WORDS` 公有字段改为私有（改用 `sqlInjectionRegexes` 或 setter）；新增 `sqlHighlight`（debug SQL 的 ANSI 语法高亮，默认关闭）；线程池 `await-termination-seconds` 默认 **-1 → 30**；一批修复（子加载器下 9 处 `Class.forName`、AOT 父类链/级联类型登记、jar 内单文件翻译配置、缺 druid 时格式化不再报错、悬挂 and/or 清理跨 JDK 一致） | [十八、6.0.16](introduction/upgrade_6.0.md) · [Quarkus 集成](config/quarkus.md) · [GraalVM](tools/graalvm_native.md) |
 | **6.0.15** | **两个新配置**：`ignore-entity-schema`（切库部署忽略实体 schema，解析期生效，autoDDL 存在性检查/外键排序自动回退连接 schema）；`distribute-id-key-namespace`（分布式 ID 计数 key 命名空间，多应用/多库共用 Redis 隔离同名表，`SQLTOY_GL_ID` 固定标签保留）；依赖例行升级（solon 4.2.0、clickhouse-jdbc 0.11.3）；默认关闭/空，零行为变化 | [十七、6.0.15](introduction/upgrade_6.0.md) · [换库迁移](introduction/db_migration.md) · [分布式 ID 命名空间](primarykey/distribute_id_namespace.md) |
 | **6.0.14** | solon 插件 `@Db` 支持注入 `SqlToyDao`（`DbManager` 按数据源缓存、上下文切换随其余缓存清空）；无 core 改动、无依赖变更；JDK 8 线 5.6.100.jre8 同步并补齐 starter 的 `SqlToyDao` bean | [十六、6.0.14](introduction/upgrade_6.0.md) · [Solon 集成](config/solon.md) |
 | **6.0.13** | **树形与集合计算 O(n²)→O(n)**（分组挂接、父节点探测+索引、旋转类别索引）；**树形 id/pid 类型容错**（修 bigint id 对 int pid 全被当根节点）；**复合键改逐列列表**消除拼接撞键；**排序按比较对判型**不再因混合类型抛异常；MapperUtils 三处丢值/空指针修复与副本语义承诺；缓存与正则收口；**3 处行为变更**（负数 end 语义、reverse 交换次数、环比首末行） | [十五、6.0.13](introduction/upgrade_6.0.md) |

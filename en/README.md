@@ -55,7 +55,7 @@ SqlToy provides efficient ORM operations including object CRUD, cascade loading 
 | [Cross-database](en/introduction/db_list.md) | 25 dialects (incl. SAP HANA, HighGo), function auto-replacement, dialect sqlId, multi-DB verification | [Dialects](en/dialect/sqltoy_function.md) / [DB list](en/introduction/db_list.md) |
 | [Enterprise](en/enterprise/sqltoy_sharding.md) | Sharding, multi-tenancy, data permission, masking & encryption, data versioning, SQL interceptors, slow SQL | [Sharding](en/enterprise/sqltoy_sharding.md) / [Security](en/enterprise/sqltoy_security.md) |
 | [NoSQL](en/nosql/sqltoy_mongo.md) | Elasticsearch (SQL / JSON modes), MongoDB (query / aggregation + cache translate) | [Mongo](en/nosql/sqltoy_mongo.md) / [ES](en/nosql/sqltoy_elasticsearch.md) |
-| [Engineering](en/config/sqltoy_config.md) | quickvo code generation, autoDDL, debug hot-reload, GraalVM AOT, Spring Boot / Spring / Solon / plain Java | [Config](en/config/sqltoy_config.md) / [quickvo](en/prepare/quickvo.md) / [GraalVM](en/tools/graalvm_native.md) |
+| [Engineering](en/config/sqltoy_config.md) | quickvo code generation, autoDDL, debug hot-reload, GraalVM AOT, Spring Boot / Spring / Solon / Quarkus / plain Java | [Config](en/config/sqltoy_config.md) / [quickvo](en/prepare/quickvo.md) / [GraalVM](en/tools/graalvm_native.md) |
 
 > Full catalog: [SqlToy Feature List](en/introduction/feature.md)
 

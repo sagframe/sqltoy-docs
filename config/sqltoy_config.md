@@ -29,8 +29,15 @@ spring.sqltoy.scriptCheckIntervalSeconds=2
 spring.sqltoy.delayCheckSeconds=300
 # 发现重复 sqlId 时是否抛异常终止程序，默认 true；false 则后面的覆盖前面的
 spring.sqltoy.breakWhenSqlRepeat=true
-# sql 日志输出格式化器：defaultSqlFormater 或 default(使用 druid 的 sql 格式化，需引入 druid)
+# sql 日志输出格式化器：defaultSqlFormater 或 default(使用 druid 的 sql 格式化，需引入 druid；
+# 未引入 druid 时框架反射调用失败会自动回退输出原文，不影响业务与日志)
 spring.sqltoy.sqlFormater=defaultSqlFormater
+# debug 执行报告是否 ANSI 语法高亮(6.0.16+)：默认 false；开启后按方言族(mysql/oracle/pg/sqlserver/clickhouse/generic)
+# 为关键字/字符串/数字/注释着色，支持 NO_COLOR 环境变量关闭
+# 可与 sqlFormater 叠加(先格式化再高亮)；高亮只作用于展示文本，慢 SQL 等结构化模型始终保存不含 ANSI 的原文
+# 只在终端/控制台有意义：写入文件或 CI 日志会带转义码，建议仅在 debug+控制台环境开启
+# JVM 级静态配置：首个初始化的 SqlToyContext 生效
+#spring.sqltoy.sqlHighlight=false
 ```
 
 ## 二、数据源与方言
@@ -228,8 +235,10 @@ spring.sqltoy.taskExecutor.queueCapacity=200
 spring.sqltoy.taskExecutor.keepAliveSeconds=60
 # 关闭时是否等待任务完成，默认 true
 spring.sqltoy.taskExecutor.waitForTasksToCompleteOnShutdown=true
-# 超时中断时间(秒)，默认 -1
-spring.sqltoy.taskExecutor.awaitTerminationSeconds=-1
+# 关闭时等待任务终止的秒数，默认 30(6.0.16 起，此前为 -1)；<=0 表示不等待
+# Spring 侧由 ThreadPoolTaskExecutor 处理，等待超时仅告警、不中断已在执行的任务
+# Solon/Quarkus 侧超时或被中断后强制 shutdownNow
+#spring.sqltoy.taskExecutor.awaitTerminationSeconds=30
 ```
 
 ## 十、NoSQL（Elasticsearch）

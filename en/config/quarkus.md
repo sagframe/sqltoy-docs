@@ -1,6 +1,6 @@
 # Quarkus Integration
 
-Since 6.0.15, `sagacity-sqltoy-quarkus` is a proper Quarkus extension (runtime + deployment modules): CDI (ArC) + Agroal + Narayana JTA, providing the same out-of-the-box experience as the Spring Boot starter, with GraalVM native image support.
+Since 6.0.16, `sagacity-sqltoy-quarkus` is a proper Quarkus extension (runtime + deployment modules; no such module existed in 6.0.15 or earlier). It follows an **independent version line** (first release `1.0.0`) instead of the core version: CDI (ArC) + Agroal + Narayana JTA, providing the same out-of-the-box experience as the Spring Boot starter, with GraalVM native image support.
 
 ## Dependency
 
@@ -44,6 +44,8 @@ public class StaffService {
 
 Transactions use standard Quarkus `@Transactional` (Narayana) — all sqltoy operations share one connection per transaction, returned at `beforeCompletion` (no Agroal close-timing warnings).
 
+> Once the transaction is marked rollback-only (typically: an inner `REQUIRED` method throws, the caller catches the exception and continues) or has entered the commit/rollback completion phase, sqltoy stops acquiring new connections and throws a `DataAccessException` explaining why; connections **already acquired** by this transaction stay usable (the transaction still rolls back as a whole). If you really need to write after a rollback (for example an audit log), run that operation in a separate transaction (`@Transactional(Transactional.TxType.REQUIRES_NEW)`).
+
 Injectable beans: `LightDao`, `SqlToyDao`, `SqlToyLazyDao`, `SqlToyCRUDService`, `SqlToyContext`. All are `@DefaultBean` — application-defined beans of the same type automatically take precedence (equivalent to Spring's `@ConditionalOnMissingBean`).
 
 ## Configuration
@@ -57,6 +59,7 @@ All keys use prefix `quarkus.sqltoy.*` with the same semantics as `spring.sqltoy
 | `sql-resources-dir` / `sql-resources[0]` | sql.xml resource locations |
 | `auto-ddl` / `ddl-lower-or-upper` | Automatic DDL |
 | `debug` / `print-sql-timeout-millis` | Debug and slow-SQL threshold |
+| `sql-formater` / `sql-highlight` | SQL log formatter (bean name or class name; `default` needs druid on the classpath) and ANSI highlighting of debug SQL (default false) |
 | `default-page-size` / `batch-size` / `fetch-size` | Pagination and batching |
 | `unify-fields-handler` / `type-handler` / `sql-interceptors[0]` | Extension points (bean name or class name) |
 | `translate-config` / `cache-type` / `translate-cache-manager` | Translate cache |

@@ -1,13 +1,13 @@
 # 6.0 升级指南
 
-从 5.6.x 升级到 6.0.12（6.0 线）的变更点与注意事项。变更内容均对照 6.0 源码核实。
+从 5.6.x 升级到 6.0.16（6.0 线）的变更点与注意事项。变更内容均对照 6.0 源码核实。
 
 ## 一、环境要求
 
 | 项 | 要求 |
 | --- | --- |
 | JDK | **17+**（面向 Spring Boot 3/4）；JDK 8 项目请使用 `5.6.100.jre8`（core 与 6.0.14 全量同步，含本指南第二/三节的 API 与包变更，支持 quickvo-maven-plugin 插件） |
-| 依赖坐标 | 不变：`com.sagframe:sagacity-sqltoy`（及 spring / spring-starter / solon-plugin），仅版本号升级为 6.0.12 |
+| 依赖坐标 | 不变：`com.sagframe:sagacity-sqltoy`（及 spring / spring-starter / solon-plugin），仅版本号升级为 6.0.16；Quarkus 用户另加 `sagacity-sqltoy-quarkus:1.0.0`（扩展独立版本线） |
 | 配置参数 | `spring.sqltoy.*` 在 6.0.2 的 58 个参数基础上新增 2 个：`realDialectFirst`（6.0.3 新增）、`ddlLowerOrUpper`（6.0.3 起暴露为 starter 属性），其余参数无增减（后续版本新增参数见下文各版本章节，均为可选项），存量配置无需调整 |
 
 ## 二、API 变更（需要改代码）
@@ -426,9 +426,74 @@ spring:
 - `vastbase-jdbc` 保持 2.16.1v：2.17.1p 起上游把整个 `org.postgresql.*` 类集内嵌进驱动 jar，会遮蔽真正的 postgresql 驱动，待上游恢复独立包名后再升级；
 - 其余依赖经 Maven Central 核对均已是最新正式版。
 
-## 十八、升级步骤建议
+## 十八、6.0.16 更新说明
 
-1. 依赖版本号统一升级为 6.0.15（starter / spring / solon-plugin 与 core 同版本）；
+本版有**一处破坏性 API 变更、一处默认值调整、一个新平台要求**，其余均为修复；无 SQL 语义变化。
+
+**1. Quarkus 正式扩展（新模块，要求 Java 21）**
+
+新增 `sagacity-sqltoy-quarkus`（runtime）与 `sagacity-sqltoy-quarkus-deployment`（deployment）两个构件，走**独立版本线**（首发 `1.0.0`，不与 core 版本号同步），编译基线 Quarkus 4.0.1 / **Java 21**；Quarkus 3.x LTS（Java 17）未适配。Spring / Solon 项目零动作，只是多了一个可选平台，完整用法见[Quarkus 集成参考](config/quarkus.md)。
+
+**2. 破坏性变更：`SqlUtil.SQL_INJECTION_KEY_WORDS` 公有字段改为私有**
+
+原 `public static String[]` 可被运行期直接换引用或修改数组槽位，绕过 `SqlToyContext` 的"首个初始化生效"守卫，削弱注入关键词校验。现改为私有 volatile 字段，提供 `getSqlInjectionKeyWords()` / `setSqlInjectionKeyWords()`（读写均做防御性拷贝）与测试用 `restoreDefaultSqlInjectionKeyWords()`。
+
+升级动作：代码中若直接给该字段赋值或修改数组元素，改为调用 setter，或改用配置项 `sqlInjectionRegexes`：
+
+```java
+SqlUtil.setSqlInjectionKeyWords(new String[] { "关键词1", "关键词2" });
+```
+
+```properties
+# Spring / Solon / Quarkus 分别对应 sqlInjectionRegexes、sqlInjectionRegexes、sql-injection-regexes
+spring.sqltoy.sqlInjectionRegexes[0]=^(SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE)\b
+```
+
+注意：正则本身含逗号时必须使用 `[0]` 索引形态，逗号分隔形态会被拆成多条正则。
+
+**3. 新增 `sqlHighlight`：debug 执行报告的 ANSI 语法高亮（默认关闭）**
+
+```properties
+# Spring: spring.sqltoy.sqlHighlight / Solon: solon.sqltoy.sqlHighlight / Quarkus: quarkus.sqltoy.sql-highlight
+#spring.sqltoy.sqlHighlight=true
+```
+
+开启后，执行报告的"内部 sql / 模拟入参后 sql"按方言族（mysql/oracle/pg/sqlserver/clickhouse/generic）给关键字、字符串、数字、注释着色；支持 `NO_COLOR` 环境变量整体关闭。几点边界：
+
+- 默认 `false`，不开启时输出与之前逐字节一致；
+- 只影响**终端展示**：写入文件或 CI 日志会带 ANSI 转义码，建议只在 debug + 控制台环境开启；
+- 高亮只作用于展示文本，慢 SQL（`OverTimeSql`）等结构化模型始终持有不含 ANSI 的原文；
+- 与 `sqlFormater` 可叠加（先格式化再高亮）；
+- JVM 级静态配置，首个初始化的 `SqlToyContext` 生效。
+
+**4. 默认值调整：线程池 `await-termination-seconds` 由 -1 改为 30**
+
+应用关闭时最多等待 30 秒让并行查询/批量任务结束，超时或被中断后的处理按框架不同：
+
+| 框架 | 超时后的行为 |
+| --- | --- |
+| Spring | 由 `ThreadPoolTaskExecutor` 处理，仅记录告警，不中断已在执行的任务 |
+| Solon / Quarkus | 强制 `shutdownNow()`，中断仍在执行的任务 |
+
+想保持旧行为（关闭时不等待）设 `-1` 或 `0`：
+
+```properties
+#spring.sqltoy.taskExecutor.awaitTerminationSeconds=-1
+```
+
+**5. 修复项（不需改代码）**
+
+- **子加载器环境下的类加载**：9 处 `Class.forName` 统一改为 TCCL 优先的 `BeanUtil.loadClass`（自定义主键生成器、分布式 ID 生成器、JSON provider、`functionConverts` 自定义函数类、翻译 `service="类名"`、Mongo 查询实现、JSON 列 POJO 类型等）。Quarkus / DevTools 这类"应用类位于子加载器"的环境此前可能加载失败，个别场景静默失效。
+- **AOT / native**：Spring 与 Solon 的实体登记补父类链与 `@OneToOne`/`@OneToMany` 级联类型递归，并把构建期实体清单写入资源供运行期合并（此前 native 下继承字段丢失、autoDDL 无表）；`sqlResources` 指向单个 `.sql.xml` 时按精确资源登记；密钥仅在 `classpath:` 形态下登记为资源。
+- **函数适配**：`FunctionUtils` 的旧包路径归一仅对内置函数类生效，应用自定义函数类不再被改写成不存在的类，避免整份 `functionConverts` 被丢弃、所有函数转换静默失效。
+- **格式化器**：未引入 druid 时 `sqlFormater` 不再抛 `NoClassDefFoundError`（反射调用，缺失或失败回退输出原文）。
+- **动态 SQL**：`#[...]` 剔除后的悬挂 `and/or` 清理正则改为显式 Unicode 字符类，JDK 17 与 JDK 21 结果一致（`\b` 在 JDK 21 默认 ASCII 语义）。
+- **DDL**：列名、主键、索引、外键、分区键统一按保留字口径加引号；Oracle 多语句建表增加能力探测，探测失败自动逐条执行。
+- **Quarkus 侧**：jar 内单文件 `translate-config` 构建期展开漏失、`@Startup` 初始化顺序、Lettuce 客户端按 URI 共享与引用计数释放、构建期集合配置解析与运行期同口径等，逐条细节见 core 工程 `changelog.md` 第 7 条。
+
+## 十九、升级步骤建议
+
+1. 依赖版本号统一升级为 6.0.16（starter / spring / solon-plugin 与 core 同版本）；使用 Quarkus 时引入 `sagacity-sqltoy-quarkus:1.0.0`（扩展独立版本线，要求 Java 21）；
 2. 全局搜索 `parallQuery` / `ParallQuery`，改为 `parallelQuery` / `ParallelQuery`（IDE 重命名即可）；
 3. 如有自定义 `DataSourceCallbackHandler` 实现，把 `doConnection` 签名调整为 `DBProfile` 参数；
 4. 如引用了上表所列框架内部工具类，按新包位置调整 import；

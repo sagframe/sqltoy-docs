@@ -1,6 +1,6 @@
 # Quarkus 集成参考
 
-6.0.15 起新增 `sagacity-sqltoy-quarkus` 正式扩展（runtime + deployment 双模块）：基于 CDI(ArC) + Agroal + Narayana JTA，提供与 Spring Boot starter 同等的开箱即用体验，并支持 GraalVM native image。
+6.0.16 起提供 `sagacity-sqltoy-quarkus` 正式扩展（runtime + deployment 双模块，6.0.15 及之前没有该模块）：基于 CDI(ArC) + Agroal + Narayana JTA，提供与 Spring Boot starter 同等的开箱即用体验，并支持 GraalVM native image。扩展走**独立版本线**（首发 1.0.0），不与 core 的版本号同步。
 
 ## 一、依赖与前提
 
@@ -65,6 +65,8 @@ public class StaffService {
 
 事务使用 Quarkus 标准 `@Transactional`（Narayana）——事务内所有 sqltoy 操作自动复用同一连接，随事务提交/回滚统一回收（连接在 beforeCompletion 归还，无 Agroal 关闭时序告警）。
 
+> 事务被标记为 rollback-only（典型场景：内层 `REQUIRED` 方法抛异常、外层 catch 后继续执行）或已进入提交/回滚完成阶段后，sqltoy 不再向数据源取新连接，而是抛出说明原因的 `DataAccessException`；本事务内**已取到**的连接仍可继续使用（最终整体回滚）。确实需要在回滚后写库（如记录审计日志）时，把该操作放到独立事务（`@Transactional(Transactional.TxType.REQUIRES_NEW)`）。
+
 可注入的 bean：`LightDao`、`SqlToyDao`、`SqlToyLazyDao`、`SqlToyCRUDService`、`SqlToyContext`。所有产出均为 `@DefaultBean`——应用定义同类型 bean 时扩展默认产出自动退让（等同 Spring 的 `@ConditionalOnMissingBean`）。
 
 ## 四、主要配置项
@@ -77,6 +79,7 @@ public class StaffService {
 | `auto-ddl` / `ddl-lower-or-upper` | 自动建表 |
 | `packages-to-scan` / `annotated-classes[0]` | 补充实体（通常无需配置） |
 | `debug` / `print-sql-timeout-millis` | 调试与慢 SQL |
+| `sql-formater` / `sql-highlight` | SQL 日志格式化器（bean 名或类名，`default` 需应用自带 druid）与 debug SQL 的 ANSI 语法高亮（默认 false） |
 | `default-page-size` / `page-fetch-size-limit` | 分页 |
 | `batch-size` / `fetch-size` | 批量与提取 |
 | `unify-fields-handler` / `type-handler` / `sql-interceptors[0]` | 扩展点（CDI bean 名称或类名） |
