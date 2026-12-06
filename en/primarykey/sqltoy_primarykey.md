@@ -135,6 +135,28 @@ String bizId = lightDao.generateBizId("sqltoy_order_info",
 long id = lightDao.generateBizId("ORDER", 1);
 ```
 
+#### Using it as a general distributed counter (no entity, no annotation)
+
+`generateBizId(signature, increment)` only needs the distributed ID generator (Redis); it **requires neither an entity nor the `@BusinessId` annotation**, so it can be used directly as a distributed counter isolated by identifier:
+
+| Call | Redis counter key | Returns |
+| --- | --- | --- |
+| `generateBizId("ORDER", 1)` | `SQLTOY_GL_ID:<namespace>:ORDER` | the incremented value (1, 2, 3, ...) |
+| `generateBizId("ORDER", 100)` | same | **the last value of the block** (an `INCRBY 100` underneath) |
+
+For block allocation, derive the start from the returned end value to save N round trips:
+
+```java
+int batch = 100;
+long maxId = lightDao.generateBizId("ORDER", batch); // a single INCRBY 100
+long startId = maxId - batch + 1;                    // first usable value of this block: [startId, maxId]
+```
+
+Two easy traps:
+
+- The return value is the **end of the block**, not the start (`addAndGet` when `increment > 1`), so using it as the first number skips or reuses values;
+- With `distribute-id-key-namespace` configured, `lightDao.generateBizId(...)` adds the namespace to the key automatically; if you bypass LightDao and inject `DistributeIdGenerator` calling `generateId(key, increment, expireTime)`, the namespace is **not** added and you have to build the key yourself.
+
 > 🎯 A complete runnable example lives in `BusinessIdAndDataVersionTest.java` of the `sqltoy-showcase` project (it also demonstrates the `@BusinessId` annotation and is annotated `@Disabled` because it needs redis).
 
 ## 5. Using a custom key strategy

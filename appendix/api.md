@@ -149,6 +149,7 @@
 | `callback` | `TransactionHandler` | 自定义事务内逻辑 |
 | `callback` | `LockSqlHandler` / `UniqueSqlHandler` / `GenerateSqlHandler` | 方言级 SQL 生成接管（加锁、唯一性取 top、自定义 sql） |
 | `callback` | `GenerateSavePKStrategy` | 自定义主键回填策略 |
+| `formater` | `SqlHighlighter` | 自定义 SQL 日志高亮（`SqlExecuteStat.setSqlHighlighter(...)`，无配置项） |
 | `callback` | `TreeIdAndPidGet` | 树形集合排序取 id/pid |
 | `callback` | `DbAdapterHandler` | 跨库适配回调 |
 | `callback` | `DecryptHandler` / `CacheFilter` | 查询解密、缓存 key 过滤（租户/状态维度） |

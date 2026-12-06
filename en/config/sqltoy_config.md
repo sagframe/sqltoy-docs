@@ -32,15 +32,41 @@ spring.sqltoy.breakWhenSqlRepeat=true
 # sql log output formatter: defaultSqlFormater or default (uses druid's sql formatting, requires druid on the classpath;
 # if druid is missing the reflective call fails and the raw SQL is printed, without affecting business code)
 spring.sqltoy.sqlFormater=defaultSqlFormater
-# ANSI syntax highlighting for the debug execution report (6.0.16+), default false; colours keywords/strings/numbers/comments
-# by dialect family (mysql/oracle/pg/sqlserver/clickhouse/generic); the NO_COLOR environment variable disables it
-# Stacks with sqlFormater (format first, then highlight); highlighting only affects the displayed text, structured models
-# such as slow SQL always keep the ANSI-free original
-# Only meaningful on a terminal: files and CI logs will contain escape codes, so enable it in debug+console environments only
-# JVM-wide static setting: the first SqlToyContext to initialise wins
+# ANSI syntax highlighting for the debug execution report (6.0.16+), default false; see the "Syntax highlighting for debug SQL" section below
 #spring.sqltoy.sqlHighlight=false
 ```
 
+### Syntax highlighting for debug SQL (sqlHighlight, 6.0.16+)
+
+The execution report printed when `debug=true` can be syntax-highlighted with ANSI colours, so keywords, strings and comments stand apart on the console.
+
+| Framework | Key | Default |
+| --- | --- | --- |
+| Spring | `spring.sqltoy.sqlHighlight` | `false` |
+| Solon | `solon.sqltoy.sqlHighlight` | `false` |
+| Quarkus | `quarkus.sqltoy.sql-highlight` | `false` |
+
+```properties
+spring.sqltoy.debug=true
+spring.sqltoy.sqlHighlight=true
+```
+
+**What gets coloured**
+
+- Four element types: keywords (cyan), strings (green), numbers (yellow) and comments (grey);
+- Identifiers in `"..."`, `` `...` `` or `[...]` are left untouched, so column and table names are never mistaken for keywords;
+- Dialect aware: keywords come from the mysql / oracle / pg / sqlserver / clickhouse lists, and an unknown dialect falls back to the generic list; string escaping matches the sql parser, i.e. only the mysql family honours the backslash.
+
+**How it combines with other settings**
+
+- It stacks with `sqlFormater`: format first, then highlight. With highlighting on but no formatter, the sql in the report still moves to its own line, which reads better;
+- A mere presence of the `NO_COLOR` environment variable disables colouring (an empty value counts), which suits CI and container environments;
+- It only affects the displayed text: structured models such as slow sql (`OverTimeSql`) always keep the ANSI-free original, so escape codes never reach alerts, reporting or persisted records.
+
+**Two things to watch**
+
+- This is a JVM-wide static switch (`SqlExecuteStat`): with multiple datasources or multiple `SqlToyContext` instances the **first one initialised** wins, it is not per datasource;
+- Writing to a file or a CI log keeps the escape codes, so enable it only for local debug on a console. To change the colouring rules, implement the `SqlHighlighter` interface and call `SqlExecuteStat.setSqlHighlighter(...)`; there is no configuration key for that implementation.
 ## 2. Datasources and Dialects
 
 ```properties
@@ -212,7 +238,9 @@ spring.sqltoy.autoDDL=true
 
 ```properties
 # sql execution interceptors (array), can modify the current sql, e.g. unified tenant isolation/overreach filtering
+# NOTE: the built-in TenantFilterInterceptor only covers object operations; implement your own for complex xml SQL (see Multi-Tenancy section 4)
 spring.sqltoy.sqlInterceptors[0]=org.sagacity.sqltoy.plugins.interceptors.TenantFilterInterceptor
+#spring.sqltoy.sqlInterceptors[1]=com.yourpkg.security.MyTenantInterceptor
 # Custom filter handler (reserved for future use)
 #spring.sqltoy.customFilterHandler=...
 # Slow sql duration threshold (milliseconds); beyond it the sql is logged and put into the slow sql queue, default 8000 (8 seconds)

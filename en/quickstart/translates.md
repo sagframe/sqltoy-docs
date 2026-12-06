@@ -333,28 +333,91 @@ public class TranslateTest {
 
 ## Other uses of the cache
 
-* 1. Fetch a cache directly:
-> lightDao.getTranslateCache("dictKeyNameCache","ORDER_TYPE");  
-> lightDao.getTranslateCache("organIdNameCache",null,OrganInfoVO.class);
+### 1. Fetch a cache directly (select options, filter conditions)
+
+Besides being used by the automatic sql translation, a cache can also be read directly for the front end: select boxes, checkbox groups, suggest inputs and reporting filter conditions no longer need their own dictionary-table or organization-table select.
+
+**API**
 
 ```java
 /**
  * Get a translate cache, handy for front-end select options, checkboxes, suggest components, etc.
- * @param cacheName
+ * @param cacheName the cache name, i.e. the cache attribute of sql-translate
  * @param cacheType for data dictionaries pass the dictionary type, otherwise null
  */
 public HashMap<String, Object[]> getTranslateCache(String cacheName, String cacheType);
 
 /**
- * Fetch the cache data as objects
- * @param cacheName
- * @param cacheType  for data dictionaries pass the dictionary type, otherwise null
- * @param reusltType the sql/properties aliases defined in the cache must match the properties of resultType
+ * Get cache data in object form
+ * @param reusltType must correspond to the sql attribute names of the cache definition or the custom properties
  */
 public <T> List<T> getTranslateCache(String cacheName, String cacheType, Class<T> reusltType);
 ```
 
-* 2. Translate a collection through the cache
+**Return structure**
+
+- The first returns `HashMap<String, Object[]>`: the key is the key column of the cache definition (column 0 by default) and the value is the whole row, in the same column order as the `select` of `<sql-translate>`;
+- The second maps rows to objects using `properties` (or the select column names when not configured); `Map.class` and `LinkedHashMap.class` are accepted too, in which case the map keys are the column names;
+- `cacheType` is only needed for caches split by category such as dictionaries; pass `null` for organizations, employees and the like;
+- An undefined cache name throws `DataAccessException` instead of silently returning an empty list; `existCache(cacheName)` and `getCacheNames()` help with startup self-checks or a configuration page.
+
+**Column convention: key, name, extra attributes ..., sort_no, status**
+
+For custom caches, emit the columns in this order, with `sort_no` (sort number) and `status` (valid flag) always in the last two columns:
+
+```sql
+select t.ORGAN_ID,      -- key, column 0
+       t.ORGAN_NAME,    -- name, the value used for translation (matches cacheNameIndex, default 1)
+       t.ORGAN_TYPE,    -- extra attributes in the middle, as many as needed
+       t.SHOW_INDEX,    -- sort_no, second to last
+       t.STATUS         -- status, last
+from SQLTOY_ORGAN_INFO t
+```
+
+The convention solves three things:
+
+- **Stable positions**: `row[0]` is the key, `row[1]` is the name and the middle holds extra attributes; add new columns in the middle and never at the end, otherwise the last two columns stop being the sort number and the valid flag;
+- **Ordering is yours**: the cache is a `HashMap` and therefore unordered, so sort once by the second-to-last column (`sort_no`) before returning it to the front end;
+- **Valid vs. full set**: create and edit select boxes take only rows whose `status` is valid, while query conditions and historical documents need the full set, otherwise disabled values can neither be selected nor translated.
+
+**Example**
+
+```java
+/**
+ * Build options from the column convention above
+ * @param onlyValid true = valid rows only (create/edit), false = full set (query conditions, history)
+ */
+public List<SelectOption> options(Map<String, Object[]> cache, boolean onlyValid) {
+    if (cache == null || cache.isEmpty()) {
+        return Collections.emptyList();
+    }
+    int size = cache.values().iterator().next().length;
+    int sortIdx = size - 2, statusIdx = size - 1;
+    return cache.values().stream()
+            .filter(row -> !onlyValid || "1".equals(String.valueOf(row[statusIdx])))
+            .sorted(Comparator.comparingLong(row -> toLong(row[sortIdx])))
+            .map(row -> new SelectOption(String.valueOf(row[0]), String.valueOf(row[1])))
+            .collect(Collectors.toList());
+}
+
+Map<String, Object[]> cache = lightDao.getTranslateCache("organIdNameCache", null);
+List<SelectOption> addOptions = options(cache, true);     // create page: valid rows only
+List<SelectOption> queryOptions = options(cache, false); // query conditions: full set, so old values still hit
+
+// extra attributes come from the middle columns, e.g. the organization type
+String organType = (String) cache.get("S0001")[2];
+```
+
+**Two things to watch**
+
+- The type of `status` depends on the database (Oracle `NUMBER`/`BigDecimal`, MySQL possibly `CHAR`), so compare it as a string or through `Number.intValue()`;
+- The object form (`getTranslateCache(cacheName, cacheType, OrganInfoVO.class)`) does not guarantee order either, so even with VO properties named after the same convention, sort by `sortNo` once more.
+
+> The dictionary cache (`dictKeyNameCache`) takes its columns from the dictionary table (`DICT_KEY`, `DICT_NAME`, `STATUS`, ...), so the "last two columns" convention does not apply; read it by index or through a VO.
+
+> The cache has its own refresh mechanism (`cache-update-checkers`, `cache-seconds` above), so a page always sees the current cache content and needs no extra local cache.
+
+### 2. Translate a collection through the cache
 
 ```java
 /**
@@ -381,7 +444,7 @@ lightDao.translate(staffVOs, "staffIdName", null, 1, new TranslateHandler() {
 });
 ```
 
-* 3. Filter through the cache
+### 3. Filter through the cache
 
 ```java
 /**

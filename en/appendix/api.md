@@ -149,6 +149,7 @@ Beyond DAO methods, sqltoy opens up the following interfaces; implement one and 
 | `callback` | `TransactionHandler` | Custom logic inside a transaction |
 | `callback` | `LockSqlHandler` / `UniqueSqlHandler` / `GenerateSqlHandler` | Dialect-level SQL generation takeover (locking, uniqueness top-N, custom SQL) |
 | `callback` | `GenerateSavePKStrategy` | Custom primary-key backfill strategy |
+| `formater` | `SqlHighlighter` | Custom SQL log highlighting (`SqlExecuteStat.setSqlHighlighter(...)`, no config key) |
 | `callback` | `TreeIdAndPidGet` | id/pid extraction for tree sorting |
 | `callback` | `DbAdapterHandler` | Cross-database adaptation callback |
 | `callback` | `DecryptHandler` / `CacheFilter` | Query-time decryption; cache-key filtering (tenant/status dimensions) |

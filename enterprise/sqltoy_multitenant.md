@@ -120,3 +120,100 @@ public class SqlToyUnifyFieldsHandler implements IUnifyFieldsHandler {
     }
 }
 ```
+
+### 4. 覆盖边界：内置拦截器只管对象操作，复杂 sql 请自定义
+
+`TenantFilterInterceptor` 的定位是**对象操作的兜底**，只有同时满足以下条件才会改写 SQL：
+
+1. `entityClass != null`（对象 crud，或 `findEntity` / `findPageEntity` / `updateByQuery` / `deleteByQuery` 这类基于实体的单表操作）；
+2. 应用配置了 `IUnifyFieldsHandler`，且能取到授权租户；
+3. 实体上有 `@Tenant(field="tenantId")`，或实体元数据里能找到租户字段；
+4. `operateType` 属于 `load` / `loadAll` / `update` / `updateAll` / `delete` / `deleteAll` / `unique` / `saveOrUpdate` / `singleTable`。
+
+因此，下面这些场景**不会**自动追加租户条件，需要自己处理：
+
+- xml 里手写的 `search` / `page` / `top` / `count`（含多表 join、子查询、`union`、报表 sql）；
+- 需要追加非等值条件（机构路径 `like`、数据权限范围、`exists` 子查询等）；
+- 一个 sql 里涉及多张表、租户字段需要带表别名。
+
+**第一步：注册自己的拦截器（数组，按顺序执行）**
+
+```yaml
+spring:
+  sqltoy:
+    sqlInterceptors:
+      # 内置：对象操作兜底
+      - org.sagacity.sqltoy.plugins.interceptors.TenantFilterInterceptor
+      # 自定义：全限定类名（框架反射实例化，不能注入 Spring bean）
+      - com.yourpkg.security.MyTenantInterceptor
+      # 或者写 Spring bean 名称（复用容器实例，可注入 Mapper/配置）
+      # - myTenantInterceptor
+```
+
+```properties
+# Solon：solon.sqltoy.sqlInterceptors[0]=com.yourpkg.security.MyTenantInterceptor
+# Quarkus：quarkus.sqltoy.sql-interceptors[0]=com.yourpkg.security.MyTenantInterceptor
+```
+
+**第二步：参考内置实现编写自定义拦截器**
+
+```java
+public class MyTenantInterceptor implements SqlInterceptor {
+    // 只处理这些 sqlId，避免误伤字典、系统表、健康检查 sql
+    private static final Set<String> SCOPED = Set.of("order_search", "order_report");
+
+    @Override
+    public SqlToyResult decorate(SqlToyContext sqlToyContext, SqlToyConfig sqlToyConfig, OperateType operateType,
+            SqlToyResult sqlToyResult, Class entityClass, Integer dbType) {
+        // 对象操作交给内置拦截器，避免重复加条件
+        if (entityClass != null) {
+            return sqlToyResult;
+        }
+        if (!SCOPED.contains(sqlToyConfig.getId())) {
+            return sqlToyResult;
+        }
+        if (!(operateType == OperateType.search || operateType == OperateType.page
+                || operateType == OperateType.top || operateType == OperateType.count)) {
+            return sqlToyResult;
+        }
+        String tenantId = currentTenantId(); // 从登录态/SecurityContext/ThreadLocal 取
+        if (tenantId == null) {
+            return sqlToyResult;
+        }
+        String sql = sqlToyResult.getSql();
+        // 用掩码串判断是否已带租户条件，避免把字符串字面量里的 tenant_id 误判为已过滤（内置实现同口径）
+        String masked = SqlConfigParseUtils.maskLiterals(sql, false);
+        if (StringUtil.matches(masked, "(?i)\\Wtenant_id(\\s*=|\\s+in)")) {
+            return sqlToyResult;
+        }
+        // 值与内置实现一样做单引号转义，防止逃出字面量破坏隔离
+        String safe = tenantId.replace("'", "''");
+        String condition = (StringUtil.matchIndex(masked, "(?i)\\Wwhere\\W") > 0 ? " and " : " where ")
+                + "tenant_id='" + safe + "'";
+        // insertBeforeTail 是自定义小工具：把条件插到 group by/order by/limit/fetch 之前
+        sqlToyResult.setSql(insertBeforeTail(sql, condition));
+        return sqlToyResult;
+    }
+}
+```
+
+几个必须注意的点：
+
+- **插入位置**：条件要插在 `group by` / `order by` / `limit` / `offset ... rows` / `fetch first|next` 之前，直接 `sql + " and ..."` 在分页和排序 sql 上会报语法错。内置实现里的 `PAGE_TAIL_PATTERN` 和定位逻辑可以直接照抄。
+- **值转义**：租户值来自登录态或外部系统编码，拼进字面量前必须把 `'` 转成 `''`。
+- **参数形态**：拦截器拿到的 `sqlToyResult` 里 `?` 与 `paramsValue` 已按位置对齐，往中间插条件再手工插参数极易错位；需要绑定参数时，优先考虑把条件写在 sql 里（见下一条）。
+- **saveOrUpdate 的 merge into**：Oracle 等库的 `merge into ... on (...)` 中，租户字段不能出现在 update set 里，自定义实现需要重写 `tenantFieldNames(...)` 回调。
+
+**另一条更直观的路：条件写在 sql 里，显式传参**
+
+```xml
+<sql id="order_search">
+    select t.order_id, t.tenant_id, t.amount
+    from t_order t
+    where 1=1
+    #[and t.tenant_id = :tenantId]
+    #[and t.create_time >= :beginTime]
+</sql>
+```
+
+由 Service 层把当前登录租户显式传给 `tenantId`。条件形态固定、易于 code review，也不用担心 sql 改写位置；拦截器更适合"所有 sql 都必须带、兜底不能漏"的场景。两种方式可以并存：内置拦截器管对象操作，自定义拦截器和显式传参管复杂 sql。

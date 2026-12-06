@@ -51,4 +51,6 @@ public class OrderInfo implements Serializable {
 
 参考实现：`org.sagacity.sqltoy.plugins.interceptors.TenantFilterInterceptor`。
 
+> **它只覆盖对象操作**：`entityClass == null` 的手写 xml sql（`search`/`page`/`top`/`count`、多表 join、报表 sql）不会被自动追加租户条件，这时需要注册自定义拦截器（在 `sqlInterceptors` 数组里加自己的实现），或在 sql 中显式写 `#[and t.tenant_id = :tenantId]` 传参。自定义示例与边界说明见[多租户支持 - 覆盖边界](enterprise/sqltoy_multitenant.md)。
+>
 > 多租户的完整配置与 `@Tenant`、统一字段处理器、越权过滤详见[多租户支持](enterprise/sqltoy_multitenant.md)与[数据权限传参和越权校验](enterprise/sqltoy_permission.md)。

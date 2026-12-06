@@ -464,7 +464,7 @@ When enabled, the "internal sql / sql with parameters inlined" sections of the e
 - it only affects **terminal display**: files and CI logs will contain ANSI escape codes, so enable it only in debug + console environments;
 - highlighting applies to the displayed text only; structured models such as slow SQL (`OverTimeSql`) always keep the ANSI-free original;
 - it stacks with `sqlFormater` (format first, then highlight);
-- JVM-wide static setting: the first `SqlToyContext` to initialise wins.
+- JVM-wide static setting: the first `SqlToyContext` to initialise wins. For the colouring rules, the separate keys per framework and the caveats, see [Configuration - Syntax highlighting for debug SQL](en/config/sqltoy_config.md).
 
 **4. Default change: task pool `await-termination-seconds` from -1 to 30**
 

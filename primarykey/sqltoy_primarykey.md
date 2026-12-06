@@ -135,6 +135,28 @@ String bizId = lightDao.generateBizId("sqltoy_order_info",
 long id = lightDao.generateBizId("ORDER", 1);
 ```
 
+#### 当通用分布式计数器用（不建实体、不加注解）
+
+`generateBizId(signature, increment)` 只依赖分布式 ID 生成器（Redis），**不要求实体、也不要求 `@BusinessId` 注解**，可以直接当成按标识隔离的分布式计数器使用：
+
+| 调用 | Redis 计数 key | 返回 |
+| --- | --- | --- |
+| `generateBizId("ORDER", 1)` | `SQLTOY_GL_ID:<namespace>:ORDER` | 自增后的值（1、2、3…） |
+| `generateBizId("ORDER", 100)` | 同上 | **本段的最后一个值**（底层 `INCRBY 100`） |
+
+批量取号时按"段末值"换算起点，可省掉循环里的 N 次网络往返：
+
+```java
+int batch = 100;
+long maxId = lightDao.generateBizId("ORDER", batch); // 一次 INCRBY 100
+long startId = maxId - batch + 1;                    // 本段第一个可用值,可用区间 [startId, maxId]
+```
+
+两点容易踩的坑：
+
+- 返回值是**段末值**不是段首值（`increment > 1` 时底层是 `addAndGet`），直接当起始号会重号或漏号；
+- 配了 `distribute-id-key-namespace` 时，`lightDao.generateBizId(...)` 的 key 会自动带命名空间；若绕过 LightDao 直接注入 `DistributeIdGenerator` 调 `generateId(key, increment, expireTime)`，命名空间**不会**自动加，需要自己拼。
+
 > 🎬 完整可运行示例：演示项目 `sqltoy-showcase` 的 `BusinessIdAndDataVersionTest.java`（含 @BusinessId 注解用法；运行依赖 redis，已标注 @Disabled 作为参考实现）。
 
 ## 五、使用自定义主键策略

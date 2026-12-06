@@ -464,7 +464,7 @@ spring.sqltoy.sqlInjectionRegexes[0]=^(SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CR
 - 只影响**终端展示**：写入文件或 CI 日志会带 ANSI 转义码，建议只在 debug + 控制台环境开启；
 - 高亮只作用于展示文本，慢 SQL（`OverTimeSql`）等结构化模型始终持有不含 ANSI 的原文；
 - 与 `sqlFormater` 可叠加（先格式化再高亮）；
-- JVM 级静态配置，首个初始化的 `SqlToyContext` 生效。
+- JVM 级静态配置，首个初始化的 `SqlToyContext` 生效。参数含义、着色规则与注意事项见[配置参数 - debug SQL 语法高亮](config/sqltoy_config.md)。
 
 **4. 默认值调整：线程池 `await-termination-seconds` 由 -1 改为 30**
 

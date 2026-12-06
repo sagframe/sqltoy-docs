@@ -121,3 +121,101 @@ public class SqlToyUnifyFieldsHandler implements IUnifyFieldsHandler {
     }
 }
 ```
+
+### 4. Coverage limits: the built-in interceptor only covers object operations
+
+`TenantFilterInterceptor` is a **safety net for object operations**. It rewrites the SQL only when all of the following hold:
+
+1. `entityClass != null` (object CRUD, or entity-based single-table operations such as `findEntity` / `findPageEntity` / `updateByQuery` / `deleteByQuery`);
+2. the application configures an `IUnifyFieldsHandler` and it can resolve the authorized tenants;
+3. the entity carries `@Tenant(field="tenantId")`, or the tenant field can be found in the entity metadata;
+4. `operateType` is one of `load` / `loadAll` / `update` / `updateAll` / `delete` / `deleteAll` / `unique` / `saveOrUpdate` / `singleTable`.
+
+These cases therefore get **no** automatic tenant condition and must be handled by you:
+
+- hand-written xml `search` / `page` / `top` / `count` (multi-table joins, sub-queries, `union`, reporting SQL);
+- non-equality conditions (org-path `like`, data-scope ranges, `exists` sub-queries);
+- SQL over several tables, where the tenant column needs a table alias.
+
+**Step 1: register your own interceptor (array, executed in order)**
+
+```yaml
+spring:
+  sqltoy:
+    sqlInterceptors:
+      # built-in: safety net for object operations
+      - org.sagacity.sqltoy.plugins.interceptors.TenantFilterInterceptor
+      # custom: fully qualified class name (instantiated by reflection, cannot inject Spring beans)
+      - com.yourpkg.security.MyTenantInterceptor
+      # or a Spring bean name (reuses the container instance, so Mappers/config can be injected)
+      # - myTenantInterceptor
+```
+
+```properties
+# Solon: solon.sqltoy.sqlInterceptors[0]=com.yourpkg.security.MyTenantInterceptor
+# Quarkus: quarkus.sqltoy.sql-interceptors[0]=com.yourpkg.security.MyTenantInterceptor
+```
+
+**Step 2: implement it following the built-in one**
+
+```java
+public class MyTenantInterceptor implements SqlInterceptor {
+    // Only handle these sqlIds, so dictionaries/system tables/health-check SQL are never touched
+    private static final Set<String> SCOPED = Set.of("order_search", "order_report");
+
+    @Override
+    public SqlToyResult decorate(SqlToyContext sqlToyContext, SqlToyConfig sqlToyConfig, OperateType operateType,
+            SqlToyResult sqlToyResult, Class entityClass, Integer dbType) {
+        // object operations are left to the built-in interceptor to avoid duplicate conditions
+        if (entityClass != null) {
+            return sqlToyResult;
+        }
+        if (!SCOPED.contains(sqlToyConfig.getId())) {
+            return sqlToyResult;
+        }
+        if (!(operateType == OperateType.search || operateType == OperateType.page
+                || operateType == OperateType.top || operateType == OperateType.count)) {
+            return sqlToyResult;
+        }
+        String tenantId = currentTenantId(); // from SecurityContext / ThreadLocal / login context
+        if (tenantId == null) {
+            return sqlToyResult;
+        }
+        String sql = sqlToyResult.getSql();
+        // Judge on the masked SQL, so a tenant_id inside a string literal is not taken for an existing filter
+        // (same approach as the built-in implementation)
+        String masked = SqlConfigParseUtils.maskLiterals(sql, false);
+        if (StringUtil.matches(masked, "(?i)\\Wtenant_id(\\s*=|\\s+in)")) {
+            return sqlToyResult;
+        }
+        // Escape single quotes exactly like the built-in implementation, so the value cannot break the isolation
+        String safe = tenantId.replace("'", "''");
+        String condition = (StringUtil.matchIndex(masked, "(?i)\\Wwhere\\W") > 0 ? " and " : " where ")
+                + "tenant_id='" + safe + "'";
+        // insertBeforeTail is your own helper that inserts before group by/order by/limit/fetch
+        sqlToyResult.setSql(insertBeforeTail(sql, condition));
+        return sqlToyResult;
+    }
+}
+```
+
+Points that matter:
+
+- **Insertion point**: the condition must go before `group by` / `order by` / `limit` / `offset ... rows` / `fetch first|next`. A plain `sql + " and ..."` breaks paged and ordered SQL. The `PAGE_TAIL_PATTERN` and positioning logic in the built-in implementation can be copied as-is.
+- **Escaping**: tenant values usually come from the login context or an external system code; escape `'` to `''` before concatenating.
+- **Parameter shape**: by the time an interceptor runs, the `?` placeholders in `sqlToyResult` are already aligned with `paramsValue`; inserting a condition in the middle and patching the parameter array by hand easily goes out of sync, so prefer writing the condition in the SQL (next point).
+- **`merge into` in saveOrUpdate**: for Oracle-style `merge into ... on (...)` the tenant column must not appear in the update set; a custom implementation has to override the `tenantFieldNames(...)` callback.
+
+**A more explicit alternative: write the condition in the SQL and pass the value in**
+
+```xml
+<sql id="order_search">
+    select t.order_id, t.tenant_id, t.amount
+    from t_order t
+    where 1=1
+    #[and t.tenant_id = :tenantId]
+    #[and t.create_time >= :beginTime]
+</sql>
+```
+
+The service layer passes the current tenant to `tenantId`. The condition is fixed, easy to review, and there is no SQL rewriting to get wrong; an interceptor is better for "every SQL must carry it, nothing may be missed". The two can coexist: the built-in interceptor handles object operations, while custom interceptors and explicit parameters handle complex SQL.

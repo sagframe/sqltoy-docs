@@ -32,14 +32,41 @@ spring.sqltoy.breakWhenSqlRepeat=true
 # sql 日志输出格式化器：defaultSqlFormater 或 default(使用 druid 的 sql 格式化，需引入 druid；
 # 未引入 druid 时框架反射调用失败会自动回退输出原文，不影响业务与日志)
 spring.sqltoy.sqlFormater=defaultSqlFormater
-# debug 执行报告是否 ANSI 语法高亮(6.0.16+)：默认 false；开启后按方言族(mysql/oracle/pg/sqlserver/clickhouse/generic)
-# 为关键字/字符串/数字/注释着色，支持 NO_COLOR 环境变量关闭
-# 可与 sqlFormater 叠加(先格式化再高亮)；高亮只作用于展示文本，慢 SQL 等结构化模型始终保存不含 ANSI 的原文
-# 只在终端/控制台有意义：写入文件或 CI 日志会带转义码，建议仅在 debug+控制台环境开启
-# JVM 级静态配置：首个初始化的 SqlToyContext 生效
+# debug 执行报告是否 ANSI 语法高亮(6.0.16+)，默认 false，详见下文小节"debug SQL 语法高亮"
 #spring.sqltoy.sqlHighlight=false
 ```
 
+### debug SQL 语法高亮（sqlHighlight，6.0.16+）
+
+`debug=true` 时输出的执行报告，可以开启 ANSI 语法高亮，在控制台上一眼分清关键字、字符串和注释。
+
+| 框架 | 配置键 | 默认值 |
+| --- | --- | --- |
+| Spring | `spring.sqltoy.sqlHighlight` | `false` |
+| Solon | `solon.sqltoy.sqlHighlight` | `false` |
+| Quarkus | `quarkus.sqltoy.sql-highlight` | `false` |
+
+```properties
+spring.sqltoy.debug=true
+spring.sqltoy.sqlHighlight=true
+```
+
+**着色规则**
+
+- 四类元素着色：关键字（青色）、字符串（绿色）、数字（黄色）、注释（灰色）；
+- `"..."`、`` `...` ``、`[...]` 这类标识符保持原样，避免把列名、表名误当关键字着色；
+- 方言感知：按 mysql / oracle / pg / sqlserver / clickhouse 各自的关键字表着色，未识别的方言走通用关键字表；字符串转义口径与 sql 解析一致，仅 mysql 系按反斜杠转义。
+
+**与其他参数的关系**
+
+- 可与 `sqlFormater` 叠加：先格式化，再着色；只开高亮不开格式化器时，报告里的 sql 也会另起一行排版，便于阅读；
+- `NO_COLOR` 环境变量只要存在就关闭着色（值为空也算），适合 CI、容器环境统一关闭；
+- 只影响日志展示：慢 sql（`OverTimeSql`）等结构化模型始终持有不含 ANSI 的原文，转义码不会进入告警、上报或持久化记录。
+
+**两点注意**
+
+- 这是 JVM 级静态开关（`SqlExecuteStat`），多数据源、多 `SqlToyContext` 场景下以**首个初始化**的上下文配置为准，不是每个数据源单独生效；
+- 输出到文件或 CI 日志会带转义码，建议只在本地 debug + 控制台环境开启；需要换着色规则时实现 `SqlHighlighter` 接口并调用 `SqlExecuteStat.setSqlHighlighter(...)`，该实现没有对应的配置项。
 ## 二、数据源与方言
 
 ```properties
@@ -203,7 +230,8 @@ spring.sqltoy.autoDDL=true
 ## 九、拦截器、慢 SQL 与扩展
 
 ```properties
-# sql 执行拦截器(数组)，可改变当前 sql，如统一租户隔离/越权过滤
+
+
 spring.sqltoy.sqlInterceptors[0]=org.sagacity.sqltoy.plugins.interceptors.TenantFilterInterceptor
 # 自定义 filter 处理器(预留备用)
 #spring.sqltoy.customFilterHandler=...
