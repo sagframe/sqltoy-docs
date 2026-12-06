@@ -8,7 +8,8 @@ Since 6.0.15, `sagacity-sqltoy-quarkus` is a proper Quarkus extension (runtime +
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-quarkus</artifactId>
-    <version>6.0.15</version>
+    <!-- the extension has its own version line (1.0.0); it does not follow the core version -->
+    <version>1.0.0</version>
 </dependency>
 ```
 
@@ -65,6 +66,7 @@ All keys use prefix `quarkus.sqltoy.*` with the same semantics as `spring.sqltoy
 | `redis.uri` / `redis.timeout-seconds` | Built-in Lettuce generator connection |
 | `task-executor.thread-name-prefix` / `core-pool-size` / `max-pool-size` | Parallel query pool |
 | `task-executor.target-pool-name` | Use an existing Executor bean |
+| `task-executor.await-termination-seconds` | Seconds to wait for tasks on shutdown, default **30** (`<=0` = no wait); forcibly `shutdownNow` on timeout/interrupt. Intentionally different from Spring, whose `ThreadPoolTaskExecutor` only logs a warning on timeout |
 | `mongo-query-class` / `mongo-database` / `mongo-connection-string` | Mongo implementation, database name, self-managed client connection string |
 | `elastic.default-id` / `elastic.endpoints[0].url` | Elasticsearch default endpoint and addresses (comma-separated for multi-node) |
 | `elastic.endpoints[0].id` / `username` / `password` / `auth-caching` | Endpoint identity and authentication |
@@ -189,14 +191,16 @@ Class-name extension points accept either a **CDI bean name** (reuses container 
 
 ## Test Coverage
 
-**34 runtime unit tests**: config-mapping binding semantics, the Lettuce generator (embedded Redis verifying real keys/namespaces/batching/expiry), Caffeine translate cache, the parallel query pool, and `QuarkusMongoQuery`'s three connection sources plus resource release.
+**43 runtime unit tests**: config-mapping binding semantics, the Lettuce generator (embedded Redis verifying real keys/namespaces/batching/expiry), Caffeine translate cache, the parallel query pool, and `QuarkusMongoQuery`'s three connection sources plus resource release.
 
-**103 deployment integration tests** (97 `@QuarkusTest` real-runtime + 6 `QuarkusExtensionTest` extension unit tests): startup wiring and autoDDL, zero-config entity discovery (Jandex), CRUD round-trips (inherited fields/unified field filling), `@OneToOne` cascade loading, custom ID generators (including **declared on a superclass** and `@bean(name)` container reuse), `@Transactional` commit/rollback (entity + xml sql mixed), named-datasource resolution and sql-level routing, default pagination, the parallel query pool, extension points (bean name/class name/type validation), translate cache (ehcache + caffeine profiles), embedded Redis distributed ID, `updateSaveFetch` entity proxy pre-generation, `@DefaultBean` override semantics, config type validation, startup log health checks, application-provided `function-converts` classes, and **12 item-by-item assertions on the native registration probe** (the probe result is a generated resource isolated per application archive, so interleaved multi-profile augmentation cannot overwrite it).
+**161 deployment integration tests** (H2 mode: 155 `@QuarkusTest` real-runtime + 6 `QuarkusExtensionTest` extension unit tests): startup wiring and autoDDL, zero-config entity discovery (Jandex), CRUD round-trips (inherited fields/unified field filling), `@OneToOne` cascade loading, custom ID generators (including **declared on a superclass** and `@bean(name)` container reuse), `@Transactional` commit/rollback (entity + xml sql mixed), named-datasource resolution and sql-level routing, default pagination, the parallel query pool, extension points (bean name/class name/type validation), translate cache (ehcache + caffeine profiles), embedded Redis distributed ID, `updateSaveFetch` entity proxy pre-generation, `@DefaultBean` override semantics, config type validation, startup log health checks, application-provided `function-converts` classes, and **14 item-by-item assertions on the native registration probe** (the probe result is a generated resource isolated per application archive, so interleaved multi-profile augmentation cannot overwrite it).
+
+**Resource-name end-to-end** (`ResourceNameE2ETest`): 11 tricky-named sql.xml files in the classes directory (spaces, Chinese, `[]`, `{}`, `^`, `#`, literal `%20`/`%23`, accents, Cyrillic, nested dirs) and two concrete-file forms (Chinese with a space, and one containing `#`) all resolve to their real names through the Quarkus build-time expansion plus runtime loading chain.
 
 **Docker real-service verification** (`sqltoy-orm-quarkus-deployment/docker`: PostgreSQL / MongoDB / Elasticsearch; tests skip automatically when a service is unreachable):
 
 - **MongoDB 8.0**: `<mql>` conditional-block dropping, `fields` aliases with translate cache, `$gt` operator, parameter-object matching, `getOne`/`findTop`/`findPage`, aggregation pipelines, and **no connection pool per call** (observed black-box via the server's `serverStatus.connections.current`) — all cases run once per connection source (container `MongoDatabase` bean / container `MongoClient` bean / self-managed client), 30 tests.
 - **Elasticsearch 9.5.7**: endpoint wiring (multi/single address, timeouts, auth-caching), DSL queries with conditional blocks, `findTop`/`findPage`, terms aggregation, native SQL with cursor paging, endpoint switching and custom URLs, error responses turned into `DataAccessException` — 10 tests.
-- **`mvn test -Prealdb`**: the whole suite runs against PostgreSQL 18 (both databases' schemas are reset before each application start, then rebuilt by autoDDL), plus PostgreSQL-specific cases — jsonb column type/path extraction/conditional queries/update round-trip, sequence primary keys written back, batch save and `saveOrUpdate` insert/update branches, `updateSaveFetch` reading the current database row, and pgvector/postgis extension types (skipped when the image lacks them). **110 tests pass in this mode** (104 `@QuarkusTest` + 6 extension unit tests).
+- **`mvn test -Prealdb`**: the whole suite runs against PostgreSQL 18 (both databases' schemas are reset before each application start, then rebuilt by autoDDL), plus PostgreSQL-specific cases — jsonb column type/path extraction/conditional queries/update round-trip, sequence primary keys written back, batch save and `saveOrUpdate` insert/update branches, `updateSaveFetch` reading the current database row, and pgvector/postgis extension types (skipped when the image lacks them). **168 tests pass in this mode** (162 `@QuarkusTest` + 6 extension unit tests).
 
-**Not verified**: real native-image compilation (no GraalVM/MSVC on this machine). Native registration completeness is asserted item by item at the JVM level by the build-step probe; real native compilation requires a GraalVM 21+ environment.
+**Native build**: registration completeness is asserted item by item at the JVM level by the build-step probe (14 items); a real native image has also been built and smoke-run in a mandrel jdk-25 container (see core changelog item 8). The local verification baseline is GraalVM CE 25.0.5.1.

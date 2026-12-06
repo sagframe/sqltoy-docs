@@ -9,7 +9,8 @@
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-quarkus</artifactId>
-    <version>6.0.15</version>
+    <!-- 扩展独立版本线(首发 1.0.0),不随 core 的版本号;扩展内部依赖对应的 sqltoy core -->
+    <version>1.0.0</version>
 </dependency>
 ```
 
@@ -91,6 +92,7 @@ public class StaffService {
 | `secure-public-key` / `secure-private-key` | 字段加解密 |
 | `task-executor.thread-name-prefix` / `core-pool-size` / `max-pool-size` | 并行查询线程池 |
 | `task-executor.target-pool-name` | 指定应用内已有 Executor bean |
+| `task-executor.await-termination-seconds` | 关闭时等待任务结束的秒数，默认 **30**（`<=0` 不等待）；超时或被中断后强制 `shutdownNow`。与 Spring 侧有意不同：Spring 的 `ThreadPoolTaskExecutor` 超时仅告警、不中断任务 |
 | `elastic.default-id` / `elastic.endpoints[0].url` | Elasticsearch 默认端点与端点地址（多地址用逗号分隔） |
 | `elastic.endpoints[0].id` / `username` / `password` / `auth-caching` | 端点标识与认证 |
 | `elastic.endpoints[0].socket-timeout` / `connect-timeout` / `request-timeout` / `charset` | 端点超时与字符集（语句级配置优先） |
@@ -206,7 +208,7 @@ Page next = lightDao.elastic().sql("es_staff_sql").resultType(StaffVO.class).fin
 
 `<translate>` 在两种模式下同样生效（字典数据来自关系库）。服务端错误响应转为携带错误信息的 `DataAccessException`。
 
-> 本机无 GraalVM/MSVC 环境时无法编译 native 镜像；扩展的 native 登记已通过 JVM 层构建步骤探针 + 功能测试验证。真实 native 编译需在具备 GraalVM 21+ 的环境执行。Elasticsearch 的 Rest5Client（Apache HttpClient5 异步客户端）在 native 下的可用性同样未做真实镜像验证。
+> 扩展的 native 登记由构建步骤探针逐项断言；另已在 mandrel jdk-25 容器完成真实 native 构建并运行冒烟（启动 0.735s、0 ERROR/0 WARN、九项全过，详见 core changelog 第 8 条）。Elasticsearch 的 Rest5Client（Apache HttpClient5 异步客户端）在 native 下的可用性以其官方 reachability metadata 为准。
 
 ## 七、扩展点配置形态
 
@@ -231,14 +233,16 @@ Page next = lightDao.elastic().sql("es_staff_sql").resultType(StaffVO.class).fin
 
 ## 十、已验证范围
 
-**runtime 34 个单测**：配置根绑定语义、Lettuce 生成器（嵌入式 Redis 复核真实 key/命名空间/批量/过期）、Caffeine 翻译缓存、并行线程池、`QuarkusMongoQuery` 三级连接来源与资源释放。
+**runtime 43 个单测**：配置根绑定语义、Lettuce 生成器（嵌入式 Redis 复核真实 key/命名空间/批量/过期）、Caffeine 翻译缓存、并行线程池（含 `await-termination-seconds` 默认值与装配、超时强制中断）、`QuarkusMongoQuery` 三级连接来源与资源释放。
 
-**deployment 103 个集成测试**（`@QuarkusTest` 真实运行时 97 + `QuarkusExtensionTest` 扩展单元测试 6）：启动装配与 autoDDL、零配置实体发现（Jandex）、CRUD 往返（含继承字段/统一赋值）、`@OneToOne` 级联加载、自定义主键生成器（含**声明在父类上**与 `@bean(name)` 容器复用）、`@Transactional` 提交/整体回滚（实体+xml sql 混用）、多数据源按名解析与 sql 级路由、默认分页、并行查询线程池（含 `target-pool-name` 复用应用内 Executor bean）、扩展点（bean 名称/类名/类型校验）、`mongo-query-class` 与 `distribute-id-generator-class` 显式覆盖、缓存翻译（ehcache + caffeine 双 profile）、嵌入式 Redis 分布式 ID、`updateSaveFetch` 实体代理预生成、`@DefaultBean` 覆盖语义、配置类型校验、启动日志健康检查、`function-converts` 应用内函数类、`native-reflection-packages` 构建期包扫描登记、**native 登记探针 12 项逐条断言**（登记结果作为生成资源随应用归档隔离，避免多 profile 增强交错覆盖）。
+**deployment 161 个集成测试**（H2 模式：`@QuarkusTest` 真实运行时 155 + `QuarkusExtensionTest` 扩展单元测试 6）：启动装配与 autoDDL、零配置实体发现（Jandex）、CRUD 往返（含继承字段/统一赋值）、`@OneToOne` 级联加载、自定义主键生成器（含**声明在父类上**与 `@bean(name)` 容器复用）、`@Transactional` 提交/整体回滚（实体+xml sql 混用）、多数据源按名解析与 sql 级路由、默认分页、并行查询线程池（含 `target-pool-name` 复用应用内 Executor bean）、扩展点（bean 名称/类名/类型校验）、`mongo-query-class` 与 `distribute-id-generator-class` 显式覆盖、缓存翻译（ehcache + caffeine 双 profile）、嵌入式 Redis 分布式 ID、`updateSaveFetch` 实体代理预生成、`@DefaultBean` 覆盖语义、配置类型校验、启动日志健康检查、`function-converts` 应用内函数类、`native-reflection-packages` 构建期包扫描登记、**native 登记探针 14 项逐条断言**（登记结果作为生成资源随应用归档隔离，避免多 profile 增强交错覆盖）。
+
+**资源名端到端**（`ResourceNameE2ETest`）：classes 目录下 11 个刁钻名 sql.xml（空格、中文、`[]`、`{}`、`^`、`#`、字面 `%20`/`%23`、重音、西里尔、嵌套目录）与两个具体文件配置形态（含中文空格、含 `#`）在 Quarkus 构建期资源展开 + 运行期加载整链上均按真实名命中。
 
 **Docker 真实服务验证**（`sqltoy-orm-quarkus-deployment/docker`，PostgreSQL / MongoDB / Elasticsearch 三件套，服务不可达时对应用例自动跳过）：
 
 - **MongoDB 8.0**：`<mql>` 条件块判空剔除、`fields` 别名与缓存翻译、`$gt` 运算符、参数对象按属性名匹配、`getOne`/`findTop`/`findPage`、聚合管道、**重复调用不重复建连接池**（以服务端 `serverStatus.connections.current` 黑盒观测）；三条连接来源路径（容器 `MongoDatabase` bean / 容器 `MongoClient` bean / 自建客户端）各跑一遍全部用例，共 30 例。
 - **Elasticsearch 9.5.7**：端点装配（多地址/单地址、超时、认证抢占开关）、DSL 查询与条件块、`findTop`/`findPage`、terms 聚合、原生 SQL 与游标顺序分页、端点切换与自定义 url、错误响应转 `DataAccessException`，共 10 例。
-- **`mvn test -Prealdb`**：整套用例切到 PostgreSQL 18（每次应用启动前重置两个库的 schema，autoDDL 重建），并启用 PG 专项用例——jsonb 列类型/路径取值/条件查询/更新回读、sequence 主键生成并回写、批量保存与 `saveOrUpdate` 的 insert/update 分支、`updateSaveFetch` 回读数据库当前行、pgvector 与 postgis 扩展类型（镜像未提供时跳过）。该模式下 **110 例全绿**（`@QuarkusTest` 104 + 扩展单元测试 6）。
+- **`mvn test -Prealdb`**：整套用例切到 PostgreSQL 18（每次应用启动前重置两个库的 schema，autoDDL 重建），并启用 PG 专项用例——jsonb 列类型/路径取值/条件查询/更新回读、sequence 主键生成并回写、批量保存与 `saveOrUpdate` 的 insert/update 分支、`updateSaveFetch` 回读数据库当前行、pgvector 与 postgis 扩展类型（镜像未提供时跳过）。该模式下 **168 例全绿**（`@QuarkusTest` 162 + 扩展单元测试 6）。
 
-**未验证**：真实 native 镜像编译（本机无 GraalVM/MSVC 环境）。native 登记齐备性由构建步骤探针在 JVM 层逐项断言，真实 native 编译需在具备 GraalVM 21+ 的环境执行。
+**native 构建**：构建期登记齐备性由构建步骤探针在 JVM 层逐项断言（14 项）；真实 native 镜像已在 mandrel jdk-25 容器完成构建并运行冒烟（见 core changelog 第 8 条）。本机验证基线为 GraalVM CE 25.0.5.1。

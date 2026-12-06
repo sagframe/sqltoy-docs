@@ -2,17 +2,17 @@
 
 Both the sqltoy spring-starter and solon-plugin ship with built-in AOT/native support: ORM reflection and resource metadata are registered automatically at build time, and resource loading switches to in-image resources at runtime. This page covers the full picture — what is supported, how to build, what the application must contribute, and the known limitations.
 
-> **Version note**: AOT support was introduced in 5.6; **since 6.0.8** it is substantially enhanced (resources and extension classes are registered dynamically from the actual configuration, and entity scanning no longer depends on a build-time bean snapshot). This page describes 6.0.8; differences for 6.0.7 and earlier are called out per section.
+> **Version note**: AOT support was introduced in 5.6; **since 6.0.8** it is substantially enhanced (resources and extension classes are registered dynamically from the actual configuration, and entity scanning no longer depends on a build-time bean snapshot). **since 6.0.16** the Spring-side native resource list is baked at build time instead of being enumerated at runtime. This page describes 6.0.16; differences for 6.0.7 and earlier are called out per section.
 
 ## 1. What Is Built In
 
 | Module | AOT component | Registration | Purpose |
 | --- | --- | --- | --- |
 | `sagacity-sqltoy-spring-starter` | `SqltoyRuntimeHintsRegistrar` | auto-registered via `META-INF/spring/aot.factories` | fixed resource patterns (`sqltoy-translate.xml`, `translates/**`, `sqltoy/**`) + reflection for the config-property classes and the 6 built-in id generators (Default/UUID/ULID/NanoTime/Redis/Snowflake) |
-| `sagacity-sqltoy-spring-starter` | `SqltoyBeanFactoryInitializationAotProcessor` | same | entity reflection plus configuration-driven resource patterns and extension-class reflection (since 6.0.8, see section 3) |
+| `sagacity-sqltoy-spring-starter` | `SqltoyBeanFactoryInitializationAotProcessor` | same | entity reflection plus configuration-driven resource patterns and extension-class reflection (since 6.0.8); **since 6.0.16** it also expands `sqlResourcesDir` / `translateConfig` into a concrete resource list written to `META-INF/sqltoy/native-sql-resources` and `native-translate-resources` (see 3.3) |
 | `sagacity-sqltoy-solon-plugin` | `SqltoyRuntimeNativeRegistrar` | mounted automatically by `SqlToyPluginImpl` in AOT mode | symmetric with the Spring side (solon's AOT build runs the real startup flow, so configuration beans are genuinely available) |
 
-**Native runtime adaptation** (all versions): when sqltoy detects the `org.graalvm.nativeimage.imagecode` system property, it converts the `sqlResourcesDir` directory configuration into an explicit list of in-image `.sql.xml` resources (`SqlScriptLoader` works in resource-list mode); the solon side does the same for `translateConfig`.
+**Native runtime adaptation**: when sqltoy detects the `org.graalvm.nativeimage.imagecode` system property, it loads sql / translate configuration from a **resource list** rather than a directory scan; since 6.0.16 the Spring-side list comes from the AOT build-time baked manifest (no runtime enumeration), while Solon gets the same capability from Solon's own AOT index. `SqlScriptLoader` works in resource-list mode in both cases.
 
 > [!NOTE]
 > One behavioral difference follows from this: sql files are baked into the image, so **debug-mode sql hot reload is automatically disabled under native** (file-change detection only works for File resources on a filesystem).
@@ -21,7 +21,7 @@ Both the sqltoy spring-starter and solon-plugin ship with built-in AOT/native su
 
 Prerequisites (identical to the official Spring Boot requirements — see the [Spring Boot Native Image documentation](https://docs.spring.io/spring-boot/reference/packaging/native-image/index.html)):
 
-- **GraalVM JDK 25+**: older versions are incompatible with the current GraalVM reachability metadata repository (verified matrix: **17 and 23** do not understand the new metadata schema — native-maven-plugin rejects them outright; **21** does not support `typeReached` conditional metadata — conditions count as always-true, spring-aop's AspectJ serialization entries get registered by mistake, and the build fails without aspectjweaver); 25.0.4 is verified with the full matrix on both stacks; on GitHub Actions `actions/setup-java` requires `distribution: graalvm` (`graalvm-community` was removed from setup-java v4's distribution list — using it fails the step outright), which still serves the official GraalVM Community builds;
+- **GraalVM JDK 25+**: older versions are incompatible with the current GraalVM reachability metadata repository (verified matrix: **17 and 23** do not understand the new metadata schema — native-maven-plugin rejects them outright; **21** does not support `typeReached` conditional metadata — conditions count as always-true, spring-aop's AspectJ serialization entries get registered by mistake, and the build fails without aspectjweaver); the verified baseline is **GraalVM Community (CE) 25.0.5.1**; **do not use Oracle GraalVM 25.0.4** — it drops classpath resources whose file names contain `#` or `?` already at the **collection** stage (`getResourceAsStream` returns null; reproducible with a minimal classpath, unrelated to the Spring Boot pipeline, classpath size or globs), while CE 25.0.5.1 handles them fine; on GitHub Actions `actions/setup-java` requires `distribution: graalvm` (`graalvm-community` was removed from setup-java v4's distribution list — using it fails the step outright), which still serves the official GraalVM Community builds;
 - Visual Studio Build Tools (MSVC) on Windows, a gcc toolchain on Linux, Xcode Command Line Tools on macOS.
 
 > [!NOTE]
@@ -76,7 +76,7 @@ spring:
 In other words: **with entities, resources and extensions configured by convention, a native build needs no extra AOT code since 6.0.8**; non-entity DTO/VOs are registered with `native-reflection-classes` / `native-reflection-packages` in the next section.
 
 > [!WARNING]
-> The built-in implementation behind `sqlFormater` (`DefaultSqlFormater`) hard-depends on druid (optional in core): applications configuring `sqlFormater` must add druid themselves, otherwise the debug-statistics path (`SqlExecuteStat`) throws `NoClassDefFoundError` when it formats SQL (not triggered while debug is off).
+> The built-in implementation behind `sqlFormater` (`DefaultSqlFormater`) calls druid's `SQLUtils.format` **reflectively** (druid is optional in core): when druid is absent it silently returns the original SQL instead of throwing `NoClassDefFoundError`. The reflective `Method` is resolved once and cached (including the negative result). Because `Class.forName` takes a literal, GraalVM constant-folds it and automatically registers the class and method — **no extra reflection hint is needed** (formatting and fallback both verified on native with CE 25.0.5.1). The format/highlight fallback catches `LinkageError | Exception`, so `NoClassDefFoundError` is still covered while fatal errors such as OOM/`StackOverflowError` are no longer swallowed.
 
 > [!NOTE]
 > **Runtime switching**: a native image is frozen at build time, so integration classes and JsonProviders are registered by **classpath** (not by the build-time values of `cacheType`/`jsonProvider`) — as long as the corresponding library is on the classpath, switching `cacheType` (ehcache↔caffeine) or `jsonProvider` (fastjson2/jackson3/jackson2/custom) via startup arguments works at runtime; sqltoy-aot-verify runs dedicated switch rounds on both stacks.
@@ -154,7 +154,7 @@ Rules:
 - These properties are build-time only and do not affect JVM mode; they do not replace `packagesToScan` — `@Entity` classes still need `packagesToScan` / `annotatedClasses`.
 
 > [!NOTE]
-> Verified in real native builds of `sqltoy-aot-verify` on both Spring and Solon: with the application-side DTO reflection code removed and only `native-reflection-packages` configured, the B1 DTO translate query still passes; that round did not configure `native-entity-proxies`, so both native smoke runs report **16 PASS + 0 FAIL + 1 KNOWN-LIMITATION** (with proxies configured, see 3.2: 17 PASS + 0 KNOWN). The generated `reachability-metadata.json`/`reflect-config.json` contains the DTO types.
+> Verified in real native builds of `sqltoy-aot-verify` on both Spring and Solon: with the application-side DTO reflection code removed and only `native-reflection-packages` configured, the B1 DTO translate query still passes; that round is a 6.0.8-era record (it predates the resource-name matrix); see section 6 for the current coverage and results. The generated `reachability-metadata.json`/`reflect-config.json` contains the DTO types.
 
 #### 3.2 updateSaveFetch entity proxies (`native-entity-proxies`)
 
@@ -188,7 +188,22 @@ Constraints:
 - Both the proxy and its auxiliary classes are added to the image; more entities slightly increase image size, so do not list every entity indiscriminately.
 
 > [!NOTE]
-> Verified in real native builds of `sqltoy-aot-verify` on both stacks: with `native-entity-proxies: com.sqltoy.aotverify.entity.AotUsfVO`, C1 (`updateSaveFetch` with `EntityUpdateCallback`) changes from KNOWN-LIMITATION to **PASS**, and both smoke runs report **17 PASS + 0 FAIL + 0 KNOWN-LIMITATION**.
+> Verified in real native builds of `sqltoy-aot-verify` on both stacks: with `native-entity-proxies: com.sqltoy.aotverify.entity.AotUsfVO`, C1 (`updateSaveFetch` with `EntityUpdateCallback`) changes from KNOWN-LIMITATION to **PASS**, and both smoke runs report **55 PASS + 0 FAIL + 0 KNOWN-LIMITATION** (17 items in groups A–D + 38 resource-name items in group E).
+
+#### 3.3 Native resource list baked at build time (6.0.16)
+
+Previously the native runtime enumerated `sqlResourcesDir` through the Spring resolver. Different GraalVM versions expose different runtime `resource:` URL shapes (CE 25.0.5.1 uses `resource:/N!/path` with percent-encoding, Oracle 25.0.4 uses `resource:/path`), and Spring's jar-root detection misses sql resources in **dependency jars** under the former — "app has its own `sqltoy` directory plus a dependency jar with the same directory" is a common deployment shape, not an edge case.
+
+Since 6.0.16 the list is baked at build time: the AOT processor expands `sqlResourcesDir` / `translateConfig` into concrete classpath-relative names on the JVM and writes them to `META-INF/sqltoy/native-sql-resources` and `native-translate-resources`; the native runtime reads the list directly (`SqlScriptLoader` in resource-list mode) and no longer enumerates directories. When the list is absent it falls back to the old scan.
+
+**No configuration change**: both are internal resource paths, not new options; JVM mode does not read them at all, so behavior is unchanged. Expansion rules: a concrete file uses the configured name as-is, jar resources use the entry name, and classes-directory resources are made relative to the classes root; `xxx/**` stays recursive and forms like `xxx/*/sub` are preserved (not widened to `xxx/**`).
+
+> Solon already gets the same capability from Solon's own AOT index (`IndexFiles`), and Quarkus already expands at build time — same idea.
+
+#### 3.4 File-name boundaries for sql resources under native
+
+- Names containing an **invalid percent escape** (`%` not followed by two hex digits, e.g. `p%cent.sql.xml`, `pct%%.sql.xml`) or a **supplementary-plane character** (emoji, etc.) make GraalVM throw `IllegalArgumentException: Error decoding percent encoded characters` during classpath resource collection — the **whole image build fails**. This happens before any framework registration, so sqltoy cannot work around it; JVM mode is unaffected.
+- All other characters (spaces, Chinese, `#`, `?`, `[]{}^|"'+=&:~'`, literal `%20`/`%23`/`%2E`, accents, Cyrillic, …) register and load correctly on CE 25.0.5.1; the 38-item resource-name matrix in `sqltoy-aot-verify` covers this end to end (11 files in the app classes directory + 25 in a dependency jar + 2 concrete-file forms, all passing on both Spring and Solon native).
 
 > **Historical note (6.0.7 and earlier)**: the starter's AOT entity registration did not work under Spring AOT processing (configuration beans are not bound at build time, so the entity snapshot came out empty), and the built-in fixed patterns only span the `sqltoy/**`, `translates/**`, `sqltoy-translate.xml` conventions. Applications had to cover five things themselves: ① resource patterns for custom sql directories; ② reflection for class-name configured extensions; ③ entity reflection (scanning the same package as `packagesToScan` for `@Entity`); ④ reflection for sqltoy's 8 XML parsing model classes (without them the attributes of `<unpivot>`/`<tree-sort>`/chain-relative tags are **silently dropped** and parsing dies with an NPE); ⑤ re-declaring the DAO beans with concrete return types. The full 6.0.7-era recipe is in the showcase repository history.
 
@@ -196,7 +211,7 @@ Constraints:
 
 | Limitation | Cause | Scope |
 | --- | --- | --- |
-| `updateSaveFetch` (`EntityUpdateCallback`) is unavailable by default | `EntityResultSetProxy` generates entity subclasses at runtime via byte-buddy; native image does not support runtime class generation (observed failure: `IllegalArgumentException: Could not create type`) | that feature only; **configuring `native-entity-proxies` for the entity pre-generates the proxy at build time and makes C1 PASS (verified)**; unlisted entities remain unavailable; regular CRUD/queries and the insert branch are unaffected |
+| `updateSaveFetch` (`EntityUpdateCallback`) is unavailable unless a proxy is configured | `EntityResultSetProxy` generates entity subclasses at runtime via byte-buddy; native image is closed-world and cannot define new classes at runtime (without pre-generation the error is `EntityResultSetProxy for [X] is not pre-generated in the native image; add the entity class to ... native-entity-proxies`) | that feature only; **this is a configuration requirement, not a missing capability** — listing the entity in `native-entity-proxies` pre-generates the proxy at build time and makes C1 PASS (verified on both Spring and Solon); unlisted entities remain unavailable; regular CRUD/queries and the insert branch are unaffected |
 | Sql hot reload is disabled | sql files are baked into the image and loaded as a resource list — there is no File to watch | debug hot reload only; use JVM mode during development |
 | The startup warning "no entity classes ... matched in the sqltoy pojo scan path" is expected | `EntityScanner` enumerates directories via the file/jar protocol, which is unavailable inside the image, so the `packagesToScan` startup scan comes out empty under native | no functional impact: entity reflection metadata is registered at build time and entities are parsed lazily on first use at runtime (CRUD + translate cache verified by the native smoke run) |
 | Third-party components rely on their own metadata | native support for mongo/ES/redis/ehcache clients comes from their official reachability metadata | check the respective library's documentation when using them. Known example: **fastjson2**'s bundled native-image.properties misses nested classes (`JSONFactory$CacheItem` etc.), which fails GraalVM 25's image-heap validation — add the build argument `--initialize-at-build-time=com.alibaba.fastjson2` (already wired in sqltoy-aot-verify); even then its `JDKUtils` Unsafe field-offset recomputation fails at build time, so runtime detection **silently skips fastjson2 and degrades to jackson3/jackson2** by design (functionality unaffected) — prefer jackson2/jackson3 for JSON columns under native (both verified) |
@@ -204,14 +219,17 @@ Constraints:
 
 ## 5. Solon Integration
 
-The solon-plugin ships `SqltoyRuntimeNativeRegistrar` (implementing solon's `RuntimeNativeRegistrar` interface, mounted automatically by `SqlToyPluginImpl` in AOT mode). Its registrations are symmetric with the Spring side: fixed resource patterns, reflection for config-property classes and the 6 built-in id generators, entity reflection — and since 6.0.8, configuration-driven resource patterns, extension-class reflection, and the DTO/VO and special classes listed by `native-reflection-classes` / `native-reflection-packages`, plus `native-entity-proxies` for pre-generated updateSaveFetch proxies. Solon's default `sqlResourcesDir=classpath:sqltoy` hits the built-in patterns, so it works with zero configuration. For the build flow see the official solon native documentation and the [Solon Integration Reference](en/config/solon.md).
+The solon-plugin ships `SqltoyRuntimeNativeRegistrar` (implementing solon's `RuntimeNativeRegistrar` interface, mounted automatically by `SqlToyPluginImpl` in AOT mode). Its registrations are symmetric with the Spring side: fixed resource patterns, reflection for config-property classes and the 6 built-in id generators, entity reflection — and since 6.0.8, configuration-driven resource patterns, extension-class reflection, and the DTO/VO and special classes listed by `native-reflection-classes` / `native-reflection-packages`, plus `native-entity-proxies` for pre-generated updateSaveFetch proxies. Solon's default `sqlResourcesDir=classpath:sqltoy` hits the built-in patterns, so it works with zero configuration.
+
+> [!IMPORTANT]
+> Build Solon native with **`mvn -Pnative clean package -DskipTests`**, not `native:compile` alone: solon'''s `process-aot` generates AOT metadata and indexes during `prepare-package`, and the native compile must run before `repackage`; the wrong command yields no AOT assets, which shows up as an app that starts in 1–3 ms and loads nothing. Also keep `solon.version` in the same version family as solon-plugin (currently 4.2.0) — mixing them desynchronizes the AOT metadata from the runtime. For the build flow see the official solon native documentation and the [Solon Integration Reference](en/config/solon.md).
 
 > [!NOTE]
 > When solon binds a yml **scalar** to a `String[]`, the elements come out quoted (`packagesToScan: com.x.entity` binds as `"com.x.entity"`), and a quoted package name makes the entity scan come out silently empty. Since 6.0.8 the plugin strips surrounding quotes, so both the scalar and the yaml-list forms work; on 6.0.7 and earlier use the yaml-list form.
 
 ## 6. Demo & Verification
 
-**Dedicated verification project [sqltoy-aot-verify](https://github.com/sagframe/sqltoy-aot-verify)** (spring + solon stacks sharing one verification matrix, PostgreSQL pgvector+postgis): the matrix covers CRUD × json/vector/geometry in three shapes (String / float[] / JTS Geometry), cache translate on both ehcache and caffeine, the updateSaveFetch proxy path, and lambda single-table/join/setExpr/matchAll-guard/delete. JVM full matrix: 17/17 PASS on both stacks; with `native-entity-proxies` configured, native smoke: **17 PASS + 0 KNOWN-LIMITATION** on both stacks (C1 resolved by the pre-generated proxy).
+**Dedicated verification project [sqltoy-aot-verify](https://github.com/sagframe/sqltoy-aot-verify)** (spring + solon stacks sharing one verification matrix, PostgreSQL pgvector+postgis): the matrix covers CRUD × json/vector/geometry in three shapes (String / float[] / JTS Geometry), cache translate on both ehcache and caffeine, the updateSaveFetch proxy path, and lambda single-table/join/setExpr/matchAll-guard/delete. JVM full matrix passes on both stacks; with `native-entity-proxies` configured, native smoke reports **55 PASS + 0 FAIL + 0 KNOWN-LIMITATION** on both stacks (17 items in groups A–D + 38 resource-name items in group E; C1 resolved by the build-time pre-generated proxy).
 
 The demo project [sqltoy-showcase](https://github.com/sagframe/sqltoy-showcase) provides two verification layers:
 
