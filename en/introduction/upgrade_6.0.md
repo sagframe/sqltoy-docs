@@ -1,13 +1,13 @@
 # Upgrade to 6.0.x
 
-Changes and notes for upgrading from 5.6.x to 6.0.16 (the 6.0 line). All changes have been verified against the 6.0 source code.
+Changes and notes for upgrading from 5.6.x to 6.0.17 (the 6.0 line). All changes have been verified against the 6.0 source code.
 
 ## 1. Environment Requirements
 
 | Item | Requirement |
 | --- | --- |
 | JDK | **17+** (targeting Spring Boot 3/4); JDK 8 projects should use `5.6.100.jre8` (core fully synced with 6.0.14, including the API/package changes in sections 2/3 of this guide; also works with the quickvo-maven-plugin) |
-| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.16; Quarkus users additionally add `sagacity-sqltoy-quarkus:1.0.0` (independent version line) |
+| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.17; Quarkus users additionally add `sagacity-sqltoy-quarkus:1.0.1` (independent version line) |
 | Configuration parameters | Two parameters are added on top of the 58 `spring.sqltoy.*` parameters of 6.0.2: `realDialectFirst` (new in 6.0.3) and `ddlLowerOrUpper` (exposed as a starter property since 6.0.3); all other parameters are unchanged (parameters added in later versions are covered in their respective sections below and are all optional), and existing configuration files need no adjustment |
 
 ## 2. API Changes (Code Changes Required)
@@ -491,9 +491,62 @@ To keep the old behaviour (no wait on shutdown) set `-1` or `0`:
 - **DDL**: column names, primary keys, indexes, foreign keys and partition keys are quoted consistently for reserved words; Oracle multi-statement table creation now probes support and falls back to executing statements one by one.
 - **Quarkus**: single-file `translate-config` inside jars being missed at build time, `@Startup` initialisation ordering, Lettuce clients shared per URI with reference counting, build-time collection parsing aligned with runtime, etc. — details in `changelog.md` item 7 in the core project.
 
-## 19. Recommended Upgrade Steps
+## 19. What's New in 6.0.17
 
-1. Upgrade the dependency version numbers uniformly to 6.0.16 (starter / spring / solon-plugin use the same version as core); for Quarkus add `sagacity-sqltoy-quarkus:1.0.0` (independent version line, requires Java 21);
+This release focuses on **correctness hardening**: several places that used to "silently fall back" now **fail fast by default** (throwing exceptions), so errors are no longer swallowed into SQL that contradicts the author's intent or widens the query range. **These behavior changes take effect from 6.0.17** (the published 6.0.16 artifact did not actually contain them); verify by **actually executing the affected SQL** when upgrading — a successful startup is not enough. It also includes a cache-arg exact-match performance optimization and Quarkus extension 1.0.1.
+
+**1. `@if` macro evaluation failures now throw (no fallback switch)**
+
+Mixing `&&`/`||`, invalid date arithmetic, or parameter type mismatches now throw `IllegalArgumentException` instead of silently returning `true/false`. Errors are raised at **SQL execution time** (not evaluated at startup). Empty array/collection parameters still return false, but no longer let an invalid mixed-operator expression bypass validation.
+
+Upgrade action: search all `@if`/`@elseif` expressions that mix `&&` and `||` and rewrite them (the only switch-less, always-breaking change). Note: code literals such as `HR-01` and `1-A` (including numeric-leading and quoted forms) are no longer misread as arithmetic and aborting the query; compound parenthesized arithmetic like `(1+2)-3` still evaluates.
+
+**2. `cache-arg` failures fail fast by default**
+
+On cache miss or matching errors, instead of "swallow the exception and keep the original parameter (possibly widening the query range)", the default is now `fail-policy=fail-fast` (throw); optionally `fail-policy="tighten"` sets the match result to a single-null sentinel (`in` renders `in (null)`, always 0 rows) to tighten the condition.
+
+```xml
+<cache-arg cache-name="staffIdName" param="staffName" alias-name="staffIds" fail-policy="tighten"/>
+```
+
+- **Permission conditions must be in their own segment**: if another parameter in the same `#[...]` segment is null, the whole segment is still dropped (known limitation); data-permission cache-arg conditions should occupy a separate `#[...]` segment;
+- `tighten` applies to cache miss/empty, matching errors, and translate-cache fetch failures; an unrecognized policy value falls back to fail-fast with a warning;
+- The normal "no key matched" path still uses `unmatched-return-self` / `cache-not-matched-value`.
+
+**3. Translate-cache fetch failures fail fast by default**
+
+`getCacheData` / `getServiceData` now default to `translateFetchFailPolicy=fail-fast` (throw with full cause) instead of "swallow and return empty"; optionally `warn` logs the stack and returns null. Translate caches are lazy-loaded, so **startup is unaffected**; the risk is a first-fetch failure at runtime. REST translate-cache 4xx/5xx responses (including empty bodies) are no longer treated as "success with no data".
+
+```properties
+# For availability-first scenarios set warn explicitly (Spring/Solon camelCase; Quarkus: quarkus.sqltoy.translate-fetch-fail-policy)
+#spring.sqltoy.translateFetchFailPolicy=warn
+```
+
+**4. Hot-path calculation / column-slicing failures now throw**
+
+`ExpressionUtil.calculate`, `CollectionUtil.hashList` / `sliceColumn` now throw `IllegalArgumentException` on failure instead of returning the original expression / empty Map / null. `hashList` with `keyToStr=true` throws on a null key (previously silently dropped rows); existing tree/association data with null primary keys goes from "silently incomplete" to an explicit error.
+
+**5. JVM-level static config "first-claim" hardening**
+
+Items not explicitly configured no longer claim first-ownership; when the owner is `destroy()`ed or initialization fails, ownership is released and framework defaults restored. Only affects multi-context deployments in one JVM (test suites, parent/child containers, multi-tenancy); single-context apps see no change. Snowflake worker initialization failure now throws and rolls back constants + clears the cached idWorker, avoiding half-initialized collisions.
+
+**6. cache-arg exact-match inverted index (performance)**
+
+With `priorMatchEqual=true`, exact matching no longer full-scans the translate/dictionary cache; it lazily builds a lowercase inverted index per column and looks up candidate rows by hash (the like path is unchanged), dropping CPU by orders of magnitude for large dictionaries. The index is invalidated in step with cache write paths, and live rows are re-verified before a hit to guard against stale false positives; semantics are bit-for-bit identical to the old full scan. **Large-dictionary XML must set `prior-match-equal="true"` to use hash exact matching.**
+
+**7. Quarkus extension 1.0.1**
+
+Build-time info bean production migrated to the officially recommended `ServiceRegistrar` (removing deprecated `@Recorder`/`RuntimeValue` usage); Redis shared client per-URI segment locking, atomic drain of the resource registry with shutdown lifecycle hardening, and cache-arg index invalidation after dynamic write-back. Coordinate: `sagacity-sqltoy-quarkus:1.0.1` (depends on core 6.0.17 internally).
+
+**8. Fixes (no code changes required)**
+
+- cache-arg tighten bypass gap (translate-layer fail-fast no longer bypasses the outer tighten); cache-arg empty match changed from an empty array (which widened to the full table under `#[...]`) to a single-null sentinel (always 0 rows);
+- `clearSymMarkContent` single-pass scan cross-boundary marker omission fixed; JDBC resource release unified to `closeQuietly`/`rollbackQuietly` (connection-level failures warn, ResultSet/Statement debug);
+- Parallel query failures retain the cause; `IdleConnectionMonitor` restores the interrupt flag; `getBean` failures log the full cause; `@bean` primary-key generator missing/wrong type fails loudly at startup; DB2 GSE probe failure favors the built-in form; Kingbase URL prefix fallback dialect detection.
+
+## 20. Recommended Upgrade Steps
+
+1. Upgrade the dependency version numbers uniformly to 6.0.17 (starter / spring / solon-plugin use the same version as core); for Quarkus add `sagacity-sqltoy-quarkus:1.0.1` (independent version line, requires Java 21);
 2. Search globally for `parallQuery` / `ParallQuery` and change them to `parallelQuery` / `ParallelQuery` (an IDE rename is enough);
 3. If you have custom `DataSourceCallbackHandler` implementations, adjust the `doConnection` signature to take a `DBProfile` parameter;
 4. If you reference the framework internal utility classes listed in the table above, adjust the imports to their new package locations;

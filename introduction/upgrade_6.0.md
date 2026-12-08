@@ -1,13 +1,13 @@
 # 6.0 升级指南
 
-从 5.6.x 升级到 6.0.16（6.0 线）的变更点与注意事项。变更内容均对照 6.0 源码核实。
+从 5.6.x 升级到 6.0.17（6.0 线）的变更点与注意事项。变更内容均对照 6.0 源码核实。
 
 ## 一、环境要求
 
 | 项 | 要求 |
 | --- | --- |
 | JDK | **17+**（面向 Spring Boot 3/4）；JDK 8 项目请使用 `5.6.100.jre8`（core 与 6.0.14 全量同步，含本指南第二/三节的 API 与包变更，支持 quickvo-maven-plugin 插件） |
-| 依赖坐标 | 不变：`com.sagframe:sagacity-sqltoy`（及 spring / spring-starter / solon-plugin），仅版本号升级为 6.0.16；Quarkus 用户另加 `sagacity-sqltoy-quarkus:1.0.0`（扩展独立版本线） |
+| 依赖坐标 | 不变：`com.sagframe:sagacity-sqltoy`（及 spring / spring-starter / solon-plugin），仅版本号升级为 6.0.17；Quarkus 用户另加 `sagacity-sqltoy-quarkus:1.0.1`（扩展独立版本线） |
 | 配置参数 | `spring.sqltoy.*` 在 6.0.2 的 58 个参数基础上新增 2 个：`realDialectFirst`（6.0.3 新增）、`ddlLowerOrUpper`（6.0.3 起暴露为 starter 属性），其余参数无增减（后续版本新增参数见下文各版本章节，均为可选项），存量配置无需调整 |
 
 ## 二、API 变更（需要改代码）
@@ -491,9 +491,62 @@ spring.sqltoy.sqlInjectionRegexes[0]=^(SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CR
 - **DDL**：列名、主键、索引、外键、分区键统一按保留字口径加引号；Oracle 多语句建表增加能力探测，探测失败自动逐条执行。
 - **Quarkus 侧**：jar 内单文件 `translate-config` 构建期展开漏失、`@Startup` 初始化顺序、Lettuce 客户端按 URI 共享与引用计数释放、构建期集合配置解析与运行期同口径等，逐条细节见 core 工程 `changelog.md` 第 7 条。
 
-## 十九、升级步骤建议
+## 十九、6.0.17 更新说明
 
-1. 依赖版本号统一升级为 6.0.16（starter / spring / solon-plugin 与 core 同版本）；使用 Quarkus 时引入 `sagacity-sqltoy-quarkus:1.0.0`（扩展独立版本线，要求 Java 21）；
+本版以**正确性收口**为主：多处把"静默兜底"改为默认 **fail-fast 抛异常**，避免错误被吞掉后产出与意图不符的 SQL 或扩大查询范围。**这些行为变更自 6.0.17 起生效**（已发布的 6.0.16 制品实际不含），升级须**实际执行相关 SQL** 验证，不能只凭启动成功。另含 cache-arg 等值匹配性能优化与 Quarkus 扩展 1.0.1。
+
+**1. `@if` 宏求值失败改为抛异常（无回退开关）**
+
+表达式混用 `&&`/`||`、非法日期加减、参数类型不匹配时，由静默 `true/false` 改为抛 `IllegalArgumentException`。错误在 **SQL 执行期**抛出（启动期不求值）。空数组/空集合参数仍返回 false，但不再让非法混用表达式绕过校验。
+
+升级动作：全量检索 `@if`/`@elseif` 中混用 `&&` 与 `||` 的表达式并改写（唯一无开关、必现破坏的变更）。补充：`HR-01`、`1-A` 等编码字面量（含数字开头、带引号）不再被加减切割误判为算术式而中止查询；`(1+2)-3` 等复合括号算术仍正常求值。
+
+**2. `cache-arg` 失败默认 fail-fast**
+
+缓存缺失或匹配异常时，由"吞异常保留原参数（可能扩大查询范围）"改为默认 `fail-policy=fail-fast` 抛异常；可选 `fail-policy="tighten"` 将匹配结果置为单 null 哨兵（`in` 渲染 `in (null)` 恒 0 行）收紧条件。
+
+```xml
+<cache-arg cache-name="staffIdName" param="staffName" alias-name="staffIds" fail-policy="tighten"/>
+```
+
+- **权限条件须单独成段**：同一 `#[...]` 段内还有其它 null 参数时整段仍会被剔除（已知限制），数据权限类 cache-arg 务必让权限条件单独一个 `#[...]` 段；
+- `tighten` 对缓存缺失/为空、匹配异常、翻译缓存拉取失败均生效；策略值无法识别会回落 fail-fast 并告警；
+- 正常"未匹配到 key"仍走 `unmatched-return-self` / `cache-not-matched-value`。
+
+**3. 翻译缓存拉取失败默认 fail-fast**
+
+`getCacheData` / `getServiceData` 由"吞异常返回空"改为默认 `translateFetchFailPolicy=fail-fast` 抛异常（带完整 cause）；可选 `warn` 记堆栈后返回 null。翻译缓存懒加载，**不影响应用启动**，风险在运行期首次拉取失败。REST 翻译缓存 4xx/5xx（含空 body）不再被当成"成功但无数据"。
+
+```properties
+# 可用性优先场景显式配 warn（Spring/Solon 驼峰，Quarkus: quarkus.sqltoy.translate-fetch-fail-policy）
+#spring.sqltoy.translateFetchFailPolicy=warn
+```
+
+**4. 热路径计算/切列失败改为抛异常**
+
+`ExpressionUtil.calculate`、`CollectionUtil.hashList` / `sliceColumn` 失败由"返回原表达式/空 Map/null"改为抛 `IllegalArgumentException`。`hashList` 在 `keyToStr=true` 遇 null key 会抛错（旧行为静默丢行），存量树形/关联数据含 null 主键的由"静默不完整"变为显式报错。
+
+**5. JVM 级静态配置"首占"收口**
+
+未显式配置的项不再认领首占权；持有者 `destroy()`/初始化失败时释放首占并还原框架默认。仅影响同 JVM 多 context 部署（测试套件、父子容器、多租户），单 context 应用无可见变化。雪花 worker 初始化失败改为抛异常并回滚常量 + 清空缓存 idWorker，避免半初始化撞号。
+
+**6. cache-arg 等值匹配倒排索引（性能）**
+
+`priorMatchEqual=true` 时不再对翻译/字典缓存全表扫描，改为按列懒建小写倒排、Hash 直查候选行，like 路径不变；大字典场景 CPU 数量级下降。索引与缓存写路径同生命周期失效，命中前对 live 行复验防陈旧假阳性，语义与旧全表扫逐位一致。**大字典 XML 须配 `prior-match-equal="true"` 才走 Hash 等值**。
+
+**7. Quarkus 扩展 1.0.1**
+
+构建期信息 bean 产出迁移到官方推荐的 `ServiceRegistrar`（消除 `@Recorder`/`RuntimeValue` 弃用用法）；Redis 共享客户端按 URI 分段锁、资源登记表原子 drain 与关闭生命周期收口、动态回写后失效 cache-arg 倒排。依赖坐标 `sagacity-sqltoy-quarkus:1.0.1`（内部依赖 core 6.0.17）。
+
+**8. 修复项（不需改代码）**
+
+- cache-arg tighten 绕过缺口（翻译层 fail-fast 不再绕过外层 tighten）；cache-arg 空匹配由空数组（`#[...]` 写法下放宽到全表）改为单 null 哨兵（恒 0 行）；
+- `clearSymMarkContent` 单遍扫描跨边界拼标记漏删修复；JDBC 资源释放统一 `closeQuietly`/`rollbackQuietly`（连接级失败 warn、ResultSet/Statement debug）；
+- 并行查询失败保留 cause；`IdleConnectionMonitor` 恢复 interrupt；`getBean` 失败打完整 cause；`@bean` 主键生成器缺失/类型错误启动期响亮失败；DB2 GSE 探测失败偏内置形态；金仓 kingbase URL 前缀兜底识别方言。
+
+## 二十、升级步骤建议
+
+1. 依赖版本号统一升级为 6.0.17（starter / spring / solon-plugin 与 core 同版本）；使用 Quarkus 时引入 `sagacity-sqltoy-quarkus:1.0.1`（扩展独立版本线，要求 Java 21）；
 2. 全局搜索 `parallQuery` / `ParallQuery`，改为 `parallelQuery` / `ParallelQuery`（IDE 重命名即可）；
 3. 如有自定义 `DataSourceCallbackHandler` 实现，把 `doConnection` 签名调整为 `DBProfile` 参数；
 4. 如引用了上表所列框架内部工具类，按新包位置调整 import；

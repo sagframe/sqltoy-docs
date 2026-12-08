@@ -8,8 +8,8 @@ Since 6.0.16, `sagacity-sqltoy-quarkus` is a proper Quarkus extension (runtime +
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-quarkus</artifactId>
-    <!-- the extension has its own version line (1.0.0); it does not follow the core version -->
-    <version>1.0.0</version>
+    <!-- the extension has its own version line (first 1.0.0, current 1.0.1); it does not follow the core version -->
+    <version>1.0.1</version>
 </dependency>
 ```
 

@@ -22,7 +22,7 @@ Choose the corresponding artifact according to the framework you use (the groupI
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-spring-starter</artifactId>
-    <version>6.0.16</version>
+    <version>6.0.17</version>
 </dependency>
 ```
 
@@ -32,7 +32,7 @@ Choose the corresponding artifact according to the framework you use (the groupI
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-spring</artifactId>
-    <version>6.0.16</version>
+    <version>6.0.17</version>
 </dependency>
 ```
 
@@ -42,7 +42,7 @@ Choose the corresponding artifact according to the framework you use (the groupI
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-solon-plugin</artifactId>
-    <version>6.0.16</version>
+    <version>6.0.17</version>
 </dependency>
 ```
 

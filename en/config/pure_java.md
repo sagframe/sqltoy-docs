@@ -8,7 +8,7 @@
 <dependency>
 	<groupId>com.sagframe</groupId>
 	<artifactId>sagacity-sqltoy</artifactId>
-   <version>6.0.16</version>
+   <version>6.0.17</version>
 </dependency>
 ```
 
