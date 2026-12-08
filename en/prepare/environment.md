@@ -10,7 +10,7 @@
 | Connection pool | Druid, HikariCP or any other connection pool (sqltoy is not bound to a connection pool) |
 
 > [!NOTE]
-> For version numbers, refer to the latest release on [Maven Central](https://mvnrepository.com/artifact/com.sagframe/sagacity-sqltoy); this article uses `6.0.16` as an example.
+> For version numbers, refer to the latest release on [Maven Central](https://mvnrepository.com/artifact/com.sagframe/sagacity-sqltoy); this article uses `6.0.17` as an example.
 
 ## 2. Add Dependencies
 
