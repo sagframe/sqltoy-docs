@@ -22,7 +22,7 @@ Requirement: query the order table with conditions covering a transaction date r
 </select>
 ```
 
-**The sqltoy way** (clean SQL that can be copied straight into a database client and run; when a parameter is null the corresponding fragment is dropped automatically):
+**The sqltoy way** (clean SQL that can be copied straight into a database client and run; when a parameter is `null` the corresponding fragment is dropped automatically):
 
 ```xml
 <sql id="findOrder">
@@ -43,7 +43,7 @@ The business meaning is obvious at a glance, which makes later maintenance, tuni
 
 ## 2. Fast pagination and count optimization
 
-sqltoy provides intelligent pagination automatically, so developers don't need to know each database's pagination dialect. Its count query is **not** the brute-force `select count(1) from (your sql) as t`; instead it:
+sqltoy provides intelligent pagination automatically, so developers don't need to know each database's pagination dialect. Its `count` query is **not** the brute-force `select count(1) from (your sql) as t`; instead it:
 
 - removes unnecessary `order by` clauses;
 - removes unnecessary function computations and irrelevant information between `select` and `from`;
@@ -65,7 +65,7 @@ Many people misunderstand how SQL injection works and try to defend by "filterin
 
 sqltoy eliminates the problem at its root: **all SQL parameters are ultimately converted into `?` placeholders and set via `PreparedStatement`**, so parameters are always treated as "values" and never as "SQL fragments".
 
-```text
+```sql
 -- What you write:
 select * from sqltoy_staff_info t where t.staff_name=:staffName
 -- What actually executes:

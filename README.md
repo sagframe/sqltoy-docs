@@ -49,7 +49,7 @@ sqltoy提供高效的ORM操作，包括对象化CRUD、级联加载、自动DDL�
 
 | 类别 | 核心能力 | 文档 |
 | --- | --- | --- |
-| [对象操作](/crud/sqltoy_crud.md) | JPA 风格 CRUD、弹性更新、updateFetch / updateSaveFetch、级联、查询层次封装、树形表路由 | [CRUD](/crud/sqltoy_crud.md) |
+| [对象操作](/crud/sqltoy_crud.md) | JPA 风格 CRUD、弹性更新、`updateFetch` / `updateSaveFetch`、级联、查询层次封装、树形表路由 | [CRUD](/crud/sqltoy_crud.md) |
 | [SQL 查询](/query/dynamic_sql.md) | 动态 SQL（`#[]` + filters）、Lambda 条件（单表/join 同一构建器）、缓存翻译、四层分页优化（count 优化 / 缓存 / 快速 / 并行）、并行查询、存储过程、流式查询 | [动态 SQL](/query/dynamic_sql.md) / [Lambda](/query/lambda_query.md) / [分页](/query/pagination.md) |
 | [数据分析](/query/sqltoy_complex_query.md) | 行转列 / 列转行、分组汇总、同比环比、树形排序汇总、分组拼接、日期数字格式化 | [数据分析](/query/sqltoy_complex_query.md) |
 | [跨数据库](/dialect/sqltoy_function.md) | 25 种方言（含 SAP HANA、瀚高 HighGo）、函数自动替换、多方言 sqlId、多库适配验证 | [方言](/dialect/sqltoy_function.md) / [数据库清单](/introduction/db_list.md) |

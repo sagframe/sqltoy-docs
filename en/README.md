@@ -49,7 +49,7 @@ SqlToy provides efficient ORM operations including object CRUD, cascade loading 
 
 | Category | Highlights | Docs |
 | --- | --- | --- |
-| [Object operations](/en/crud/sqltoy_crud.md) | JPA-style CRUD, elastic update, updateFetch / updateSaveFetch, cascades, query hierarchy packaging, tree-table routes | [Object CRUD](/en/crud/sqltoy_crud.md) |
+| [Object operations](/en/crud/sqltoy_crud.md) | JPA-style CRUD, elastic update, `updateFetch` / `updateSaveFetch`, cascades, query hierarchy packaging, tree-table routes | [Object CRUD](/en/crud/sqltoy_crud.md) |
 | [SQL query](/en/query/dynamic_sql.md) | Dynamic SQL (`#[]` + filters), lambda conditions (one builder for single-table and joins), cache translate, four-layer pagination (count optimize / cached / fast / parallel), parallel query, stored procedures, stream query | [Dynamic SQL](/en/query/dynamic_sql.md) / [Lambda](/en/query/lambda_query.md) / [Pagination](/en/query/pagination.md) |
 | [Analytics](/en/query/sqltoy_complex_query.md) | Pivot / unpivot, group summary, YoY & MoM, tree sort & rollup, group concatenation, formatting | [Analytics](/en/query/sqltoy_complex_query.md) |
 | [Cross-database](/en/introduction/db_list.md) | 25 dialects (incl. SAP HANA, HighGo), function auto-replacement, dialect sqlId, multi-DB verification | [Dialects](/en/dialect/sqltoy_function.md) / [DB list](/en/introduction/db_list.md) |

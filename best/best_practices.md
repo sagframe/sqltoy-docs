@@ -22,7 +22,7 @@
 </select>
 ```
 
-**sqltoy 写法**（SQL 整洁、可直接复制到客户端运行，参数为 null 自动剔除对应片段）：
+**sqltoy 写法**（SQL 整洁、可直接复制到客户端运行，参数为 `null` 自动剔除对应片段）：
 
 ```xml
 <sql id="findOrder">
@@ -43,7 +43,7 @@
 
 ## 二、快速分页与 count 优化
 
-sqltoy 自动提供智能分页，开发者无需了解各数据库分页方言。其 count 查询**不是**简单粗暴的 `select count(1) from (你的sql) as t`，而是：
+sqltoy 自动提供智能分页，开发者无需了解各数据库分页方言。其 `count` 查询**不是**简单粗暴的 `select count(1) from (你的sql) as t`，而是：
 
 - 剔除不必要的 `order by`；
 - 剔除 `select` 与 `from` 之间不必要的函数运算与无关信息；
@@ -65,7 +65,7 @@ sqltoy 自动提供智能分页，开发者无需了解各数据库分页方言�
 
 sqltoy 从根本上杜绝：**SQL 参数最终全部转换成 `?` 形式，通过 `PreparedStatement` 设置参数值**，参数永远只会被当作"值"而非"SQL 片段"。
 
-```text
+```sql
 -- 你写的：
 select * from sqltoy_staff_info t where t.staff_name=:staffName
 -- 实际执行：
