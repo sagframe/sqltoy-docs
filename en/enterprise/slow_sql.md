@@ -12,7 +12,7 @@ spring.sqltoy.overTimeSqlHandler=org.sagacity.sqltoy.plugins.overtime.DefaultOve
 
 Together with the configuration parameter `printSqlTimeoutMillis` (8000 milliseconds by default), a warning log is printed when SQL execution exceeds that threshold.
 
-> With [debug SQL syntax highlighting](en/config/sqltoy_config.md) enabled the console output carries ANSI colours, but the collected slow SQL records always keep the escape-free original, so alerts, reporting and persistence are unaffected.
+> With [debug SQL syntax highlighting](/en/config/sqltoy_config.md) enabled the console output carries ANSI colours, but the collected slow SQL records always keep the escape-free original, so alerts, reporting and persistence are unaffected.
 
 ## 2. Getting Slow SQL in Code
 
@@ -33,4 +33,4 @@ spring.sqltoy.overTimeSqlHandler=com.yourpkg.YourOverTimeHandler
 
 In the implementation class you get the over-time SQL statement, its parameters, its elapsed time and more, so you can persist it to the database, raise alerts or report it as needed.
 
-> Related: for SQL execution statistics also refer to `org.sagacity.sqltoy.SqlExecuteStat`, `SqlExecuteTrace` and `SqlExecuteLog`. For common SQL optimization patterns see [SQL Showcase](en/query/sql_showcase.md).
+> Related: for SQL execution statistics also refer to `org.sagacity.sqltoy.SqlExecuteStat`, `SqlExecuteTrace` and `SqlExecuteLog`. For common SQL optimization patterns see [SQL Showcase](/en/query/sql_showcase.md).

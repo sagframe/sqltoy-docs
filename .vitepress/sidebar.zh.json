@@ -1,0 +1,325 @@
+[
+  {
+    "text": "简介",
+    "items": [
+      {
+        "text": "sqltoy-orm 是什么",
+        "link": "/introduction/introduction"
+      },
+      {
+        "text": "sqltoy 主要特性",
+        "link": "/introduction/feature"
+      },
+      {
+        "text": "支持的数据库",
+        "link": "/introduction/db_list"
+      },
+      {
+        "text": "换库迁移适配指引",
+        "link": "/introduction/db_migration"
+      },
+      {
+        "text": "技术架构",
+        "link": "/introduction/architecture"
+      },
+      {
+        "text": "6.0 升级指南",
+        "link": "/introduction/upgrade_6.0"
+      },
+      {
+        "text": "从 MyBatis 迁移",
+        "link": "/introduction/migration"
+      }
+    ]
+  },
+  {
+    "text": "环境准备",
+    "items": [
+      {
+        "text": "开发环境与依赖",
+        "link": "/prepare/environment"
+      },
+      {
+        "text": "quickvo 代码生成工具",
+        "link": "/prepare/quickvo"
+      },
+      {
+        "text": "quickvo-maven-plugin",
+        "link": "/prepare/quickvo_plugin"
+      }
+    ]
+  },
+  {
+    "text": "快速上手",
+    "items": [
+      {
+        "text": "01 helloworld 项目",
+        "link": "/quickstart/helloworld"
+      },
+      {
+        "text": "02 helloworld-solon 案例",
+        "link": "/quickstart/helloworld_solon"
+      },
+      {
+        "text": "03 增加公共字段处理",
+        "link": "/quickstart/helloworld_improve"
+      }
+    ]
+  },
+  {
+    "text": "核心配置",
+    "items": [
+      {
+        "text": "sqltoy 配置参数",
+        "link": "/config/sqltoy_config"
+      },
+      {
+        "text": "多数据源与事务",
+        "link": "/config/dynamic_datasource"
+      },
+      {
+        "text": "传统 Spring 项目配置",
+        "link": "/config/traditional_spring"
+      },
+      {
+        "text": "纯 Java 项目如何使用",
+        "link": "/config/pure_java"
+      },
+      {
+        "text": "Solon 集成参考",
+        "link": "/config/solon"
+      },
+      {
+        "text": "Quarkus 集成参考",
+        "link": "/config/quarkus"
+      },
+      {
+        "text": "XML Schema 配置指引",
+        "link": "/config/xml_schemas"
+      }
+    ]
+  },
+  {
+    "text": "对象操作",
+    "items": [
+      {
+        "text": "对象化 CRUD",
+        "link": "/crud/sqltoy_crud"
+      },
+      {
+        "text": "树形表节点路径构造",
+        "link": "/crud/tree_table"
+      }
+    ]
+  },
+  {
+    "text": "SQL 查询",
+    "items": [
+      {
+        "text": "动态 SQL 编写规范",
+        "link": "/query/dynamic_sql"
+      },
+      {
+        "text": "常规查询 API",
+        "link": "/query/sqltoy_query"
+      },
+      {
+        "text": "Link 链式操作",
+        "link": "/query/link_api"
+      },
+      {
+        "text": "Lambda 条件查询与更新",
+        "link": "/query/lambda_query"
+      },
+      {
+        "text": "分页优化",
+        "link": "/query/pagination"
+      },
+      {
+        "text": "复杂查询与数据分析",
+        "link": "/query/sqltoy_complex_query"
+      },
+      {
+        "text": "并行查询",
+        "link": "/query/parallel_query"
+      },
+      {
+        "text": "存储过程调用",
+        "link": "/query/store_procedure"
+      },
+      {
+        "text": "常见 SQL 案例",
+        "link": "/query/sql_showcase"
+      }
+    ]
+  },
+  {
+    "text": "缓存翻译",
+    "items": [
+      {
+        "text": "缓存翻译使用",
+        "link": "/quickstart/translates"
+      },
+      {
+        "text": "超大规模主数据缓存(FIFO)",
+        "link": "/translate/sqltoy_FIFO_translate"
+      },
+      {
+        "text": "动态控制缓存",
+        "link": "/translate/dynamic_cache"
+      }
+    ]
+  },
+  {
+    "text": "跨库与方言",
+    "items": [
+      {
+        "text": "方言自适配与函数扩展",
+        "link": "/dialect/sqltoy_function"
+      },
+      {
+        "text": "多种数据库适配验证",
+        "link": "/dialect/multi_db_verify"
+      },
+      {
+        "text": "TDengine 时序数据库支持",
+        "link": "/dialect/sqltoy_tdengine"
+      }
+    ]
+  },
+  {
+    "text": "主键与 DDL",
+    "items": [
+      {
+        "text": "主键策略介绍",
+        "link": "/primarykey/sqltoy_primarykey"
+      },
+      {
+        "text": "分布式 ID 命名空间(共用 Redis)",
+        "link": "/primarykey/distribute_id_namespace"
+      },
+      {
+        "text": "POJO 生成表结构 DDL",
+        "link": "/primarykey/sqltoy_ddl"
+      }
+    ]
+  },
+  {
+    "text": "企业级特性",
+    "items": [
+      {
+        "text": "多租户支持",
+        "link": "/enterprise/sqltoy_multitenant"
+      },
+      {
+        "text": "数据权限传参和越权校验",
+        "link": "/enterprise/sqltoy_permission"
+      },
+      {
+        "text": "SQL 拦截加工",
+        "link": "/enterprise/sql_interceptor"
+      },
+      {
+        "text": "数据版本控制",
+        "link": "/enterprise/data_version"
+      },
+      {
+        "text": "数据脱敏与加解密",
+        "link": "/enterprise/sqltoy_security"
+      },
+      {
+        "text": "分库分表",
+        "link": "/enterprise/sqltoy_sharding"
+      },
+      {
+        "text": "类型扩展 TypeHandler",
+        "link": "/enterprise/sqltoy_typeHandler"
+      },
+      {
+        "text": "慢 SQL 处理",
+        "link": "/enterprise/slow_sql"
+      }
+    ]
+  },
+  {
+    "text": "NoSQL",
+    "items": [
+      {
+        "text": "MongoDB 支持",
+        "link": "/nosql/sqltoy_mongo"
+      },
+      {
+        "text": "Elasticsearch 支持",
+        "link": "/nosql/sqltoy_elasticsearch"
+      }
+    ]
+  },
+  {
+    "text": "工具与扩展",
+    "items": [
+      {
+        "text": "工具类:DTO 与 POJO 互转",
+        "link": "/tools/utils"
+      },
+      {
+        "text": "表元数据操作 TableApi",
+        "link": "/tools/table_api"
+      },
+      {
+        "text": "配置化服务底座(报表/API服务)",
+        "link": "/tools/configurable_service"
+      },
+      {
+        "text": "扩展集成(报表/低代码)",
+        "link": "/tools/integration"
+      },
+      {
+        "text": "GraalVM Native Image 指引",
+        "link": "/tools/graalvm_native"
+      },
+      {
+        "text": "其他特性",
+        "link": "/tools/other_features"
+      }
+    ]
+  },
+  {
+    "text": "参考手册",
+    "items": [
+      {
+        "text": "标签与表达式",
+        "link": "/appendix/tags"
+      },
+      {
+        "text": "注解速查",
+        "link": "/appendix/annotations"
+      },
+      {
+        "text": "API 速查",
+        "link": "/appendix/api"
+      },
+      {
+        "text": "版本更新日志",
+        "link": "/introduction/changelog"
+      }
+    ]
+  },
+  {
+    "text": "必杀集锦",
+    "items": [
+      {
+        "text": "必杀集锦",
+        "link": "/best/best_practices"
+      }
+    ]
+  },
+  {
+    "text": "常见问题",
+    "items": [
+      {
+        "text": "常见问题解答 FAQ",
+        "link": "/faq/faq"
+      }
+    ]
+  }
+]

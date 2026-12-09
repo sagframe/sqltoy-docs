@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sagframe.github.io/sqltoy-docs/sitemap.xml

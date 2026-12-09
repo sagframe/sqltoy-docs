@@ -223,7 +223,7 @@ solon-plugin 内置 `SqltoyRuntimeNativeRegistrar`（实现 solon 的 `RuntimeNa
 > [!IMPORTANT]
 > Solon 侧 native 构建请用 **`mvn -Pnative clean package -DskipTests`**，不要只用 `native:compile`：solon 的 `process-aot` 在 `prepare-package` 阶段生成 AOT 元数据与索引，native 编译必须先于 `repackage`；命令用错会拿不到 AOT 产物，表现为应用启动极快（1~3ms）却什么组件都没加载。另请保持 `solon.version` 与 solon-plugin 的版本族一致（当前为 4.2.0），混用会导致 AOT 元数据与运行期不匹配。
 
-构建方式详见 solon 官方 native 文档与 [Solon 集成参考](config/solon.md)。
+构建方式详见 solon 官方 native 文档与 [Solon 集成参考](/config/solon.md)。
 
 > [!NOTE]
 > solon 把 yml **标量**绑定到 `String[]` 时元素会带上引号（`packagesToScan: com.x.entity` 绑定为 `"com.x.entity"`），带引号包名会让实体扫描静默为空。6.0.8 起插件已自动剥离首尾成对引号，标量与 yaml 列表两种写法均可；6.0.7 及以下请使用 yaml 列表写法。
@@ -241,6 +241,6 @@ solon-plugin 内置 `SqltoyRuntimeNativeRegistrar`（实现 solon 的 `RuntimeNa
 
 ## 相关文档
 
-- [其他特性](tools/other_features.md)
-- [Solon 集成参考](config/solon.md)
-- [sqltoy 配置参数](config/sqltoy_config.md)
+- [其他特性](/tools/other_features.md)
+- [Solon 集成参考](/config/solon.md)
+- [sqltoy 配置参数](/config/sqltoy_config.md)

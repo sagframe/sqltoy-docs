@@ -80,7 +80,7 @@ QueryResult<MeterVO> page = dao.findPageBySql(
 
 - 实体主键必须是**时间戳列**且用 **ASSIGN** 策略（见「三、使用约束」）；
 - 实体只应包含**普通列**（ts、current、voltage…），**不要包含标签列**——标签是子表级元数据，写入子表时不作为行字段，否则 insert 列清单会带上标签列导致报错；
-- 一设备一子表时，可结合[分库分表](enterprise/sqltoy_sharding.md)的分表策略按设备路由到各自子表（框架按表名分组批量写入）。
+- 一设备一子表时，可结合[分库分表](/enterprise/sqltoy_sharding.md)的分表策略按设备路由到各自子表（框架按表名分组批量写入）。
 
 **模式 B（时序典型）：sql xml 命名参数做「自动建子表 + 标签」写入**
 
@@ -136,10 +136,10 @@ dao.batchUpdate("device_insert", rows);
 - TDengine **没有** `coalesce` / `nvl` / `ifnull` / `date_format` 等函数（实测 `Func not exists`），跨库函数自动替换（`functionConverts=default`）对这些函数**无对应目标**，会原样保留，编写跨库 SQL 时需注意；
 - 日期格式化用 TDengine 的 `to_char(ts, 'YYYY-MM-DD HH24:MI:SS')`（**Oracle 风格格式符**，3.2.1.0+ 支持），字符串转时间戳用 `to_timestamp`；
 - 保留字标识符用反引号（与 MySQL 系一致），框架已自动处理；
-- 如需为 TDengine 提供专属 SQL，可用 `sqlId_tdengine` 方言变体（见[方言自适配与函数扩展](dialect/sqltoy_function.md)）。
+- 如需为 TDengine 提供专属 SQL，可用 `sqlId_tdengine` 方言变体（见[方言自适配与函数扩展](/dialect/sqltoy_function.md)）。
 
 ## 六、相关
 
-- 支持的数据库总览：[支持的数据库](introduction/db_list.md)
-- 跨库适配与多库验证：[多种数据库适配验证](dialect/multi_db_verify.md)
-- 分表策略（一设备一子表路由）：[分库分表](enterprise/sqltoy_sharding.md)
+- 支持的数据库总览：[支持的数据库](/introduction/db_list.md)
+- 跨库适配与多库验证：[多种数据库适配验证](/dialect/multi_db_verify.md)
+- 分表策略（一设备一子表路由）：[分库分表](/enterprise/sqltoy_sharding.md)

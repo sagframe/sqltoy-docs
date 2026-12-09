@@ -69,7 +69,7 @@ private String id;
 private Long id;
 ```
 
-> `@Id` only describes the generation strategy while `@Column` describes the column; both belong on the primary-key field. See [Annotations Cheat Sheet · @Id](en/appendix/annotations.md).
+> `@Id` only describes the generation strategy while `@Column` describes the column; both belong on the primary-key field. See [Annotations Cheat Sheet · @Id](/en/appendix/annotations.md).
 
 What quickvo actually generates (screenshot):
 
@@ -96,7 +96,7 @@ A fuller real configuration (macro composition plus source fields):
 
 Generating keys with redis requires a `RedisTemplate` on the application side.
 
-> When several apps/databases share one Redis, use `spring.sqltoy.distribute-id-key-namespace` (6.0.15+) to namespace the counter keys and isolate same-named tables — see [Distributed ID namespace](en/primarykey/distribute_id_namespace.md).
+> When several apps/databases share one Redis, use `spring.sqltoy.distribute-id-key-namespace` (6.0.15+) to namespace the counter keys and isolate same-named tables — see [Distributed ID namespace](/en/primarykey/distribute_id_namespace.md).
 
 ### @BusinessId and generateBizId
 
@@ -205,7 +205,7 @@ Or annotate the POJO directly, bypassing quickvo:
 @Id(strategy = "generator", generator = "com.yourproject.MyIdGenerator")
 ```
 
-> If the custom generator depends on Spring beans (a redis template, for instance), obtain them through `initialize(SqlToyContext)` or inside the implementation. Under native images the class needs reflection registration —see the [GraalVM Native Image Guide](en/tools/graalvm_native.md).
+> If the custom generator depends on Spring beans (a redis template, for instance), obtain them through `initialize(SqlToyContext)` or inside the implementation. Under native images the class needs reflection registration —see the [GraalVM Native Image Guide](/en/tools/graalvm_native.md).
 
 ## 6. Handling duplicate keys
 
@@ -224,6 +224,6 @@ java -Dsqltoy.snowflake.dataCenterId=20
 
 ## 7. Related
 
-- Attribute tables for `@Id`/`@BusinessId`: [Annotations Cheat Sheet](en/appendix/annotations.md)
-- Dialect differences when returning inserted keys: [Dialect Adaptation & Functions](en/dialect/sqltoy_function.md)
-- Key strategy assessment during a database migration: [Database Migration Guide](en/introduction/db_migration.md)
+- Attribute tables for `@Id`/`@BusinessId`: [Annotations Cheat Sheet](/en/appendix/annotations.md)
+- Dialect differences when returning inserted keys: [Dialect Adaptation & Functions](/en/dialect/sqltoy_function.md)
+- Key strategy assessment during a database migration: [Database Migration Guide](/en/introduction/db_migration.md)

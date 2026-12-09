@@ -12,7 +12,7 @@ spring.sqltoy.overTimeSqlHandler=org.sagacity.sqltoy.plugins.overtime.DefaultOve
 
 配合配置参数 `printSqlTimeoutMillis`（默认 8000 毫秒），当 SQL 执行超过该阈值时会输出告警日志。
 
-> 开启 [debug SQL 语法高亮](config/sqltoy_config.md) 时控制台输出带 ANSI 着色，但收集到的慢 SQL 记录始终保存不含转义码的原文，不影响告警、上报与持久化。
+> 开启 [debug SQL 语法高亮](/config/sqltoy_config.md) 时控制台输出带 ANSI 着色，但收集到的慢 SQL 记录始终保存不含转义码的原文，不影响告警、上报与持久化。
 
 ## 二、代码中获取慢 SQL
 
@@ -33,4 +33,4 @@ spring.sqltoy.overTimeSqlHandler=com.yourpkg.YourOverTimeHandler
 
 在实现类中可拿到超时 SQL 的语句、参数、耗时等信息，按需要落库、告警或上报。
 
-> 相关：SQL 执行统计还可参考 `org.sagacity.sqltoy.SqlExecuteStat`、`SqlExecuteTrace`、`SqlExecuteLog`。常见 SQL 优化写法见[常见 SQL 案例](query/sql_showcase.md)。
+> 相关：SQL 执行统计还可参考 `org.sagacity.sqltoy.SqlExecuteStat`、`SqlExecuteTrace`、`SqlExecuteLog`。常见 SQL 优化写法见[常见 SQL 案例](/query/sql_showcase.md)。

@@ -10,7 +10,7 @@ sqltoy 提供三种组织查询的方式，按场景选择：
 | --- | --- | --- |
 | **Lambda 条件**（本文） | 单表/多表 join 的常规条件查询、按条件更新删除，条件以属性引用表达 | `lightDao.lambdaQuery/lambdaUpdate/lambdaDelete` |
 | **EntityQuery/EntityUpdate** | 单表字符串条件（where 文本 + 命名参数） | `lightDao.findEntity/updateByQuery` 等 |
-| **SQL 模式**（sqlId + `#[...]` 动态段 + `@if` 宏） | 复杂动态 SQL、多分支条件组合、方言差异、配置化报表 | `lightDao.find/findPage` + sqlId，见[动态 SQL 编写规范](query/dynamic_sql.md) |
+| **SQL 模式**（sqlId + `#[...]` 动态段 + `@if` 宏） | 复杂动态 SQL、多分支条件组合、方言差异、配置化报表 | `lightDao.find/findPage` + sqlId，见[动态 SQL 编写规范](/query/dynamic_sql.md) |
 
 Lambda 层的动态化以 `IfPresent` 语法糖为推荐惯用法（见[动态化](#二动态化条件)）；**复杂动态场景不要试图在 lambda 层堆条件，直接走 SQL 模式**——动态段、宏、方言变体与热更新是 SQL 模式的既有能力。
 

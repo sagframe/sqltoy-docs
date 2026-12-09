@@ -121,7 +121,7 @@ quarkus.sqltoy.distribute-id-key-namespace=app1
 quarkus.sqltoy.distribute-id-cache-expire-days=30
 ```
 
-计数 key 最终形态：`SQLTOY_GL_ID:[namespace:]tableName[:signature]`。命名空间说明见[分布式 ID 命名空间](primarykey/distribute_id_namespace.md)。
+计数 key 最终形态：`SQLTOY_GL_ID:[namespace:]tableName[:signature]`。命名空间说明见[分布式 ID 命名空间](/primarykey/distribute_id_namespace.md)。
 
 ## 六、GraalVM Native Image
 

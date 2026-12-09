@@ -222,7 +222,7 @@ Since 6.0.16 the list is baked at build time: the AOT processor expands `sqlReso
 The solon-plugin ships `SqltoyRuntimeNativeRegistrar` (implementing solon's `RuntimeNativeRegistrar` interface, mounted automatically by `SqlToyPluginImpl` in AOT mode). Its registrations are symmetric with the Spring side: fixed resource patterns, reflection for config-property classes and the 6 built-in id generators, entity reflection — and since 6.0.8, configuration-driven resource patterns, extension-class reflection, and the DTO/VO and special classes listed by `native-reflection-classes` / `native-reflection-packages`, plus `native-entity-proxies` for pre-generated updateSaveFetch proxies. Solon's default `sqlResourcesDir=classpath:sqltoy` hits the built-in patterns, so it works with zero configuration.
 
 > [!IMPORTANT]
-> Build Solon native with **`mvn -Pnative clean package -DskipTests`**, not `native:compile` alone: solon'''s `process-aot` generates AOT metadata and indexes during `prepare-package`, and the native compile must run before `repackage`; the wrong command yields no AOT assets, which shows up as an app that starts in 1–3 ms and loads nothing. Also keep `solon.version` in the same version family as solon-plugin (currently 4.2.0) — mixing them desynchronizes the AOT metadata from the runtime. For the build flow see the official solon native documentation and the [Solon Integration Reference](en/config/solon.md).
+> Build Solon native with **`mvn -Pnative clean package -DskipTests`**, not `native:compile` alone: solon'''s `process-aot` generates AOT metadata and indexes during `prepare-package`, and the native compile must run before `repackage`; the wrong command yields no AOT assets, which shows up as an app that starts in 1–3 ms and loads nothing. Also keep `solon.version` in the same version family as solon-plugin (currently 4.2.0) — mixing them desynchronizes the AOT metadata from the runtime. For the build flow see the official solon native documentation and the [Solon Integration Reference](/en/config/solon.md).
 
 > [!NOTE]
 > When solon binds a yml **scalar** to a `String[]`, the elements come out quoted (`packagesToScan: com.x.entity` binds as `"com.x.entity"`), and a quoted package name makes the entity scan come out silently empty. Since 6.0.8 the plugin strips surrounding quotes, so both the scalar and the yaml-list forms work; on 6.0.7 and earlier use the yaml-list form.
@@ -240,6 +240,6 @@ The demo project [sqltoy-showcase](https://github.com/sagframe/sqltoy-showcase) 
 
 ## Related
 
-- [Other Features](en/tools/other_features.md)
-- [Solon Integration Reference](en/config/solon.md)
-- [Configuration Reference](en/config/sqltoy_config.md)
+- [Other Features](/en/tools/other_features.md)
+- [Solon Integration Reference](/en/config/solon.md)
+- [Configuration Reference](/en/config/sqltoy_config.md)

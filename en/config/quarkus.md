@@ -95,7 +95,7 @@ quarkus.sqltoy.redis.uri=redis://127.0.0.1:6379
 quarkus.sqltoy.distribute-id-key-namespace=app1
 ```
 
-Counter key format: `SQLTOY_GL_ID:[namespace:]tableName[:signature]`. See [Distributed ID namespace](../primarykey/distribute_id_namespace.md).
+Counter key format: `SQLTOY_GL_ID:[namespace:]tableName[:signature]`. See [Distributed ID namespace](/primarykey/distribute_id_namespace.md).
 
 ## GraalVM Native Image
 

@@ -1,6 +1,6 @@
 # Distributed ID Namespace (shared Redis isolation)
 
-New in 6.0.15: `distribute-id-key-namespace` isolates the distributed-ID counters of **same-named tables when several applications or databases share one Redis**. Background: [Primary Key Strategies](en/primarykey/sqltoy_primarykey.md).
+New in 6.0.15: `distribute-id-key-namespace` isolates the distributed-ID counters of **same-named tables when several applications or databases share one Redis**. Background: [Primary Key Strategies](/en/primarykey/sqltoy_primarykey.md).
 
 ## 1. The problem
 

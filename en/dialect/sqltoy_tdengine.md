@@ -80,7 +80,7 @@ The framework generates a standard single-table column-list insert (`insert into
 
 - The entity primary key must be a **timestamp column** using the **ASSIGN** strategy (see "III. Constraints");
 - The entity should contain **ordinary columns only** (ts, current, voltage…) and **must not include tag columns** — tags are child-table-level metadata, not row fields; including them in the insert column list causes an error;
-- For one-child-table-per-device, combine with the table-sharding strategy in [Sharding](en/enterprise/sqltoy_sharding.md) to route each device to its own child table (the framework groups by table name and batch-writes).
+- For one-child-table-per-device, combine with the table-sharding strategy in [Sharding](/en/enterprise/sqltoy_sharding.md) to route each device to its own child table (the framework groups by table name and batch-writes).
 
 **Mode B (time-series idiomatic): sql xml named parameters for "auto-create child table + tags"**
 
@@ -137,10 +137,10 @@ The following operations are unavailable due to TDengine's engine semantics (the
 - TDengine has **no** `coalesce` / `nvl` / `ifnull` / `date_format` functions (verified: `Func not exists`). Cross-database function auto-replacement (`functionConverts=default`) has **no target** for these and leaves them as-is — keep this in mind when writing cross-DB SQL;
 - For date formatting use TDengine's `to_char(ts, 'YYYY-MM-DD HH24:MI:SS')` (**Oracle-style format specifiers**, supported since 3.2.1.0); for string-to-timestamp use `to_timestamp`;
 - Reserved-word identifiers use backticks (same as the MySQL family), handled automatically by the framework;
-- To provide TDengine-specific SQL, use the `sqlId_tdengine` dialect variant (see [Dialect Auto-Adaptation & Function Extension](en/dialect/sqltoy_function.md)).
+- To provide TDengine-specific SQL, use the `sqlId_tdengine` dialect variant (see [Dialect Auto-Adaptation & Function Extension](/en/dialect/sqltoy_function.md)).
 
 ## VI. Related
 
-- Supported databases overview: [Supported Databases](en/introduction/db_list.md)
-- Cross-DB adaptation & multi-DB verification: [Multi-DB Verification](en/dialect/multi_db_verify.md)
-- Sharding strategy (one-child-table-per-device routing): [Sharding](en/enterprise/sqltoy_sharding.md)
+- Supported databases overview: [Supported Databases](/en/introduction/db_list.md)
+- Cross-DB adaptation & multi-DB verification: [Multi-DB Verification](/en/dialect/multi_db_verify.md)
+- Sharding strategy (one-child-table-per-device routing): [Sharding](/en/enterprise/sqltoy_sharding.md)

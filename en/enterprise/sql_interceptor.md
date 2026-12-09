@@ -51,6 +51,6 @@ public class OrderInfo implements Serializable {
 
 Reference implementation: `org.sagacity.sqltoy.plugins.interceptors.TenantFilterInterceptor`.
 
-> **It only covers object operations**: hand-written xml SQL where `entityClass == null` (`search`/`page`/`top`/`count`, multi-table joins, reporting SQL) gets no tenant condition automatically. Register a custom interceptor (add your implementation to the `sqlInterceptors` array in the configuration) or write `#[and t.tenant_id = :tenantId]` explicitly in the SQL and pass the value in. See [Multi-Tenancy - Coverage limits](en/enterprise/sqltoy_multitenant.md) for a custom example and the boundary details.
+> **It only covers object operations**: hand-written xml SQL where `entityClass == null` (`search`/`page`/`top`/`count`, multi-table joins, reporting SQL) gets no tenant condition automatically. Register a custom interceptor (add your implementation to the `sqlInterceptors` array in the configuration) or write `#[and t.tenant_id = :tenantId]` explicitly in the SQL and pass the value in. See [Multi-Tenancy - Coverage limits](/en/enterprise/sqltoy_multitenant.md) for a custom example and the boundary details.
 >
-> For the complete multi-tenancy configuration, including `@Tenant`, the unified fields handler and privilege-escalation filtering, see [Multi-Tenancy](en/enterprise/sqltoy_multitenant.md) and [Data Permission & Overreach Check](en/enterprise/sqltoy_permission.md).
+> For the complete multi-tenancy configuration, including `@Tenant`, the unified fields handler and privilege-escalation filtering, see [Multi-Tenancy](/en/enterprise/sqltoy_multitenant.md) and [Data Permission & Overreach Check](/en/enterprise/sqltoy_permission.md).

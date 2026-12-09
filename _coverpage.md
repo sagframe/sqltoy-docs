@@ -13,4 +13,4 @@
 
 [GitHub](https://github.com/sagframe/sagacity-sqltoy)
 [Gitee](https://gitee.com/sagacity/sagacity-sqltoy)
-[快速开始](quickstart/helloworld.md)
+[快速开始](/quickstart/helloworld.md)

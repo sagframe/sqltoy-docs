@@ -131,7 +131,7 @@ sqlToyConfig.setId(reportId+"_"+sqlScriptIndex);
 lightDao.getSqlToyContext().putSqlToyConfig(sqlToyConfig);
 ```
 
-> 完整的"配置存库 → 动态解析 → 报表/API 服务"闭环范例（含 `XMLBinding` 缓存机制、`@joinFields` 动态列）见[配置化服务底座（报表 / 配置化 API 服务）](tools/configurable_service.md)。
+> 完整的"配置存库 → 动态解析 → 报表/API 服务"闭环范例（含 `XMLBinding` 缓存机制、`@joinFields` 动态列）见[配置化服务底座（报表 / 配置化 API 服务）](/tools/configurable_service.md)。
 
 ## 6. 统计慢查询sql
 * 开启默认配置

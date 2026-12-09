@@ -8,7 +8,7 @@ SqlToy is a Java ORM framework centered on **dynamic SQL** and built for enterpr
 - **Object-to-table mapping**: POJO/VO classes carry annotations (`@SqlToyEntity`/`@Entity`/`@Id`/`@Column`) that map them to tables; `EntityManager` manages them centrally.
 - **Dialect isolation**: all database differences are contained in the `dialect` package; `DialectFactory` detects the database type and routes to the right implementation, keeping business SQL portable.
 - **In-memory algorithms**: pagination optimization, pivot, summary, chain-ratio, tree sorting, cache translation and more run as algorithms in application memory — offloading the database and staying consistent across databases.
-- **Three ways to organize a query**: SQL mode (sqlId + `#[...]`, for complex dynamic and configurable queries), `EntityQuery`/`EntityUpdate` (single-table string conditions) and [lambda conditions](en/query/lambda_query.md) (property method references; one builder for single-table and joins) — all three share the same execution path and can be mixed per scenario.
+- **Three ways to organize a query**: SQL mode (sqlId + `#[...]`, for complex dynamic and configurable queries), `EntityQuery`/`EntityUpdate` (single-table string conditions) and [lambda conditions](/en/query/lambda_query.md) (property method references; one builder for single-table and joins) — all three share the same execution path and can be mixed per scenario.
 
 ## 2. Core Packages
 

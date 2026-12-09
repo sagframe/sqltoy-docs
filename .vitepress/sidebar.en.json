@@ -1,0 +1,325 @@
+[
+  {
+    "text": "Introduction",
+    "items": [
+      {
+        "text": "What is sqltoy-orm",
+        "link": "/en/introduction/introduction"
+      },
+      {
+        "text": "Key Features",
+        "link": "/en/introduction/feature"
+      },
+      {
+        "text": "Supported Databases",
+        "link": "/en/introduction/db_list"
+      },
+      {
+        "text": "Database Migration Guide",
+        "link": "/en/introduction/db_migration"
+      },
+      {
+        "text": "Technical Architecture",
+        "link": "/en/introduction/architecture"
+      },
+      {
+        "text": "Upgrade to 6.0.x",
+        "link": "/en/introduction/upgrade_6.0"
+      },
+      {
+        "text": "Migrating from MyBatis",
+        "link": "/en/introduction/migration"
+      }
+    ]
+  },
+  {
+    "text": "Environment Setup",
+    "items": [
+      {
+        "text": "Environment & Dependencies",
+        "link": "/en/prepare/environment"
+      },
+      {
+        "text": "quickvo Code Generator",
+        "link": "/en/prepare/quickvo"
+      },
+      {
+        "text": "quickvo-maven-plugin",
+        "link": "/en/prepare/quickvo_plugin"
+      }
+    ]
+  },
+  {
+    "text": "Quick Start",
+    "items": [
+      {
+        "text": "01 helloworld Project",
+        "link": "/en/quickstart/helloworld"
+      },
+      {
+        "text": "02 helloworld with Solon",
+        "link": "/en/quickstart/helloworld_solon"
+      },
+      {
+        "text": "03 Common-Field Auto-Fill",
+        "link": "/en/quickstart/helloworld_improve"
+      }
+    ]
+  },
+  {
+    "text": "Configuration",
+    "items": [
+      {
+        "text": "sqltoy Configuration",
+        "link": "/en/config/sqltoy_config"
+      },
+      {
+        "text": "Multi-Datasource & Transactions",
+        "link": "/en/config/dynamic_datasource"
+      },
+      {
+        "text": "Traditional Spring Setup",
+        "link": "/en/config/traditional_spring"
+      },
+      {
+        "text": "Pure Java Usage",
+        "link": "/en/config/pure_java"
+      },
+      {
+        "text": "Solon Integration Reference",
+        "link": "/en/config/solon"
+      },
+      {
+        "text": "Quarkus Integration Reference",
+        "link": "/en/config/quarkus"
+      },
+      {
+        "text": "XML Schema Guide",
+        "link": "/en/config/xml_schemas"
+      }
+    ]
+  },
+  {
+    "text": "Object Operations",
+    "items": [
+      {
+        "text": "Object CRUD",
+        "link": "/en/crud/sqltoy_crud"
+      },
+      {
+        "text": "Tree-Table Route Builder",
+        "link": "/en/crud/tree_table"
+      }
+    ]
+  },
+  {
+    "text": "SQL Query",
+    "items": [
+      {
+        "text": "Dynamic SQL Guide",
+        "link": "/en/query/dynamic_sql"
+      },
+      {
+        "text": "Query API",
+        "link": "/en/query/sqltoy_query"
+      },
+      {
+        "text": "Link Chain API",
+        "link": "/en/query/link_api"
+      },
+      {
+        "text": "Lambda Conditions",
+        "link": "/en/query/lambda_query"
+      },
+      {
+        "text": "Pagination Optimize",
+        "link": "/en/query/pagination"
+      },
+      {
+        "text": "Complex Query & Analytics",
+        "link": "/en/query/sqltoy_complex_query"
+      },
+      {
+        "text": "Parallel Query",
+        "link": "/en/query/parallel_query"
+      },
+      {
+        "text": "Stored Procedures",
+        "link": "/en/query/store_procedure"
+      },
+      {
+        "text": "SQL Showcase",
+        "link": "/en/query/sql_showcase"
+      }
+    ]
+  },
+  {
+    "text": "Cache Translate",
+    "items": [
+      {
+        "text": "Cache Translate in Action",
+        "link": "/en/quickstart/translates"
+      },
+      {
+        "text": "Large-Scale Cache (FIFO)",
+        "link": "/en/translate/sqltoy_FIFO_translate"
+      },
+      {
+        "text": "Dynamic Cache Control",
+        "link": "/en/translate/dynamic_cache"
+      }
+    ]
+  },
+  {
+    "text": "Cross-DB & Dialect",
+    "items": [
+      {
+        "text": "Dialect Adaptation & Functions",
+        "link": "/en/dialect/sqltoy_function"
+      },
+      {
+        "text": "Multi-DB Verification",
+        "link": "/en/dialect/multi_db_verify"
+      },
+      {
+        "text": "TDengine Time-Series Support",
+        "link": "/en/dialect/sqltoy_tdengine"
+      }
+    ]
+  },
+  {
+    "text": "Primary Key & DDL",
+    "items": [
+      {
+        "text": "Primary Key Strategies",
+        "link": "/en/primarykey/sqltoy_primarykey"
+      },
+      {
+        "text": "Distributed ID Namespace (shared Redis)",
+        "link": "/en/primarykey/distribute_id_namespace"
+      },
+      {
+        "text": "POJO to DDL",
+        "link": "/en/primarykey/sqltoy_ddl"
+      }
+    ]
+  },
+  {
+    "text": "Enterprise Features",
+    "items": [
+      {
+        "text": "Multi-Tenancy",
+        "link": "/en/enterprise/sqltoy_multitenant"
+      },
+      {
+        "text": "Data Permission & Overreach Check",
+        "link": "/en/enterprise/sqltoy_permission"
+      },
+      {
+        "text": "SQL Interceptors",
+        "link": "/en/enterprise/sql_interceptor"
+      },
+      {
+        "text": "Data Versioning",
+        "link": "/en/enterprise/data_version"
+      },
+      {
+        "text": "Data Masking & Encryption",
+        "link": "/en/enterprise/sqltoy_security"
+      },
+      {
+        "text": "Sharding",
+        "link": "/en/enterprise/sqltoy_sharding"
+      },
+      {
+        "text": "TypeHandler Extension",
+        "link": "/en/enterprise/sqltoy_typeHandler"
+      },
+      {
+        "text": "Slow SQL Handling",
+        "link": "/en/enterprise/slow_sql"
+      }
+    ]
+  },
+  {
+    "text": "NoSQL",
+    "items": [
+      {
+        "text": "MongoDB",
+        "link": "/en/nosql/sqltoy_mongo"
+      },
+      {
+        "text": "Elasticsearch",
+        "link": "/en/nosql/sqltoy_elasticsearch"
+      }
+    ]
+  },
+  {
+    "text": "Tools & Extensions",
+    "items": [
+      {
+        "text": "DTO / POJO Mapping Utils",
+        "link": "/en/tools/utils"
+      },
+      {
+        "text": "TableApi Metadata",
+        "link": "/en/tools/table_api"
+      },
+      {
+        "text": "Configurable Service Foundation",
+        "link": "/en/tools/configurable_service"
+      },
+      {
+        "text": "Platform Integration",
+        "link": "/en/tools/integration"
+      },
+      {
+        "text": "GraalVM Native Image Guide",
+        "link": "/en/tools/graalvm_native"
+      },
+      {
+        "text": "Other Features",
+        "link": "/en/tools/other_features"
+      }
+    ]
+  },
+  {
+    "text": "Reference",
+    "items": [
+      {
+        "text": "Tags & Expressions",
+        "link": "/en/appendix/tags"
+      },
+      {
+        "text": "Annotations Cheat Sheet",
+        "link": "/en/appendix/annotations"
+      },
+      {
+        "text": "API Cheat Sheet",
+        "link": "/en/appendix/api"
+      },
+      {
+        "text": "Release Notes",
+        "link": "/en/introduction/changelog"
+      }
+    ]
+  },
+  {
+    "text": "Best Picks",
+    "items": [
+      {
+        "text": "Best Picks",
+        "link": "/en/best/best_practices"
+      }
+    ]
+  },
+  {
+    "text": "FAQ",
+    "items": [
+      {
+        "text": "FAQ",
+        "link": "/en/faq/faq"
+      }
+    ]
+  }
+]

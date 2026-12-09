@@ -1,6 +1,6 @@
 # 分布式 ID 命名空间（共用 Redis 隔离）
 
-6.0.15 新增配置 `distribute-id-key-namespace`，用于**多个应用/多个数据库共用同一个 Redis** 时，隔离同名表的分布式 ID 计数器。主键策略背景见[主键策略介绍](primarykey/sqltoy_primarykey.md)。
+6.0.15 新增配置 `distribute-id-key-namespace`，用于**多个应用/多个数据库共用同一个 Redis** 时，隔离同名表的分布式 ID 计数器。主键策略背景见[主键策略介绍](/primarykey/sqltoy_primarykey.md)。
 
 ## 一、解决什么问题
 

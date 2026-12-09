@@ -212,13 +212,13 @@ The packaged result looks like:
 > - The method names are `hiberarchy` / `hiberarchyFieldsMap` (a historical spelling in the framework, not hierarchy).
 > - `hiberarchyFieldsMap` **automatically enables** hierarchy packaging and registers the involved classes, so once it is set there is no need to call `hiberarchy(true)` again.
 > - `hiberarchyFieldsMap` only targets the scenario where **parent and child objects have same-named properties**; without name conflicts, `hiberarchy(true)` alone is enough.
-> - Hierarchy packaging means "packaging directly from a single join sql", which is complementary to the cascading load in [Object CRUD](en/crud/sqltoy_crud.md) (batch secondary queries by primary key).
+> - Hierarchy packaging means "packaging directly from a single join sql", which is complementary to the cascading load in [Object CRUD](/en/crud/sqltoy_crud.md) (batch secondary queries by primary key).
 
 > 🎬 Full runnable example: `HierarchyPackagingTest.java` in the demo project `sqltoy-showcase` (its `DictTypeVO` has `notNullField = "dictKey"` configured on @OneToMany; the child order follows the join SQL's `ORDER BY`).
 
 #### Stored Procedure Calls
 
-For the complete description and examples of stored procedure calls (`executeStore` / `executeMoreResultStore`, the fluent `store()`, out parameters, **multiple result sets**), see [Stored Procedures](en/query/store_procedure.md).
+For the complete description and examples of stored procedure calls (`executeStore` / `executeMoreResultStore`, the fluent `store()`, out parameters, **multiple result sets**), see [Stored Procedures](/en/query/store_procedure.md).
 
 ```java
 // quick example: call a stored procedure and get the result set (pass null for outParamsType when there are no out parameters)
