@@ -544,7 +544,31 @@ Build-time info bean production migrated to the officially recommended `ServiceR
 - `clearSymMarkContent` single-pass scan cross-boundary marker omission fixed; JDBC resource release unified to `closeQuietly`/`rollbackQuietly` (connection-level failures warn, ResultSet/Statement debug);
 - Parallel query failures retain the cause; `IdleConnectionMonitor` restores the interrupt flag; `getBean` failures log the full cause; `@bean` primary-key generator missing/wrong type fails loudly at startup; DB2 GSE probe failure favors the built-in form; Kingbase URL prefix fallback dialect detection.
 
-## 20. Recommended Upgrade Steps
+## 20. What's New in 6.0.18
+
+No public API change and no breaking behavior change: one performance change on the SQL-processing path, plus two correctness fixes (the comment-stripping regression from 6.0.8 and `@include` re-expansion under dialect variants).
+
+**1. `processSql` structural cache (performance, on by default)**
+
+Statements are parsed once at startup, but `processSql` still runs on every call: loop expansion, named-parameter extraction, `#[...]` null-condition pruning, `@blank(?)` replacement. Those structure results depend only on *whether a parameter is present*, not on its value. `ProcessSqlStructureCache` keys on "expanded SQL text + presence signature + dialect + backslash convention" and stores "trimmed SQL + surviving parameter names"; on a hit, live values are re-bound through `matchNamedParam` and the value-sensitive phases (`like` / `@value` / `@joinFields` / `@split` / `in` / null replacement) still run per request, followed by question-mark restoration — inlined `@loop` values and like wildcards are never frozen.
+
+Excluded: `@if/@elseif/@else`, `@loop` (including `@secure-loop` / `@loop-full`), `#[… is :param]`; static SQL with neither `#[` nor `@blank(:name)` is not cached. The cache is bounded at 2,048 entries, cleared by `destroy()`, and preserves the `Object[0]` shape when every parameter is pruned. To turn it off: `ProcessSqlStructureCache.setEnabled(false)` (JVM-level API, no configuration key). `@include` expands before `processSql`, so the expanded text is part of the key by construction.
+
+**2. Comment-stripping fix (a 6.0.8 regression)**
+
+The char-by-char `clearMark` from 6.0.8 closed a `#[...]` segment at the first `]`. With `@loop(:ids, " find_in_set(':ids[i]', ...) ")` inside, `[:ids[i]]` ended the segment early; the closing quote of `':ids[i]'` was then read as a string start, so `--` / `/* */` comments after the segment and in the trailing `ORDER BY` survived. A trailing line comment also swallowed the `limit` / `top` appended by pagination. Fixed by pairing `[`/`]` for `#[...]` segments (non-`#[` brackets keep SQL Server identifier semantics), stripping comments recursively inside the segment (depth capped at 64), degrading unclosed markers to ordinary characters so later comments are still removed, adding newline guards for trailing line comments (`sqlTailSeparator` / `markOriginalSql`), and clearing a custom `count-sql` once per dialect before attaching it.
+
+**Visible change**: generated SQL text differs (previously leaked comments are gone); no API change. Update tests that assert SQL strings.
+
+**3. `@include` re-expands per query dialect**
+
+Previously the first expansion was written back under the parent `sqlId`, freezing the first query dialect's fragment; later queries in other dialects silently reused it (e.g. `nvl` vs `coalesce`). `Include` now tracks dialect sensitivity: when the expansion hits a variant, or any known variant exists for that id, the loader does not write back and re-expands lazily per dialect (base SQL still parsed with the original dialect, `count-sql` converted lazily); `@include(:param)` is always dynamic; `codeSqlCache` skips dialect-sensitive entries.
+
+**4. Quarkus extension 1.0.2**
+
+Independent version line, depends on core 6.0.18, baseline Quarkus 4.0.1 / Java 21+; Quarkus 3.x LTS is not adapted.
+
+## 21. Recommended Upgrade Steps
 
 1. Upgrade the dependency version numbers uniformly to 6.0.18 (starter / spring / solon-plugin use the same version as core); for Quarkus add `sagacity-sqltoy-quarkus:1.0.2` (independent version line, requires Java 21);
 2. Search globally for `parallQuery` / `ParallQuery` and change them to `parallelQuery` / `ParallelQuery` (an IDE rename is enough);

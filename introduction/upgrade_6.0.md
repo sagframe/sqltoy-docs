@@ -544,7 +544,31 @@ spring.sqltoy.sqlInjectionRegexes[0]=^(SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CR
 - `clearSymMarkContent` 单遍扫描跨边界拼标记漏删修复；JDBC 资源释放统一 `closeQuietly`/`rollbackQuietly`（连接级失败 warn、ResultSet/Statement debug）；
 - 并行查询失败保留 cause；`IdleConnectionMonitor` 恢复 interrupt；`getBean` 失败打完整 cause；`@bean` 主键生成器缺失/类型错误启动期响亮失败；DB2 GSE 探测失败偏内置形态；金仓 kingbase URL 前缀兜底识别方言。
 
-## 二十、升级步骤建议
+## 二十、6.0.18 更新说明
+
+本版无公开 API 变更、无破坏性行为变更：一处性能优化（`processSql` 结构段缓存）+ 两处正确性修复（6.0.8 引入的注释剔除缺陷、`@include` 在方言变体下按查询方言重新展开）。
+
+**1. processSql 结构段缓存（性能，默认开启）**
+
+启动解析只做一次，但每次查询仍要执行 `processSql`：循环展开、命名参数提取、`#[...]` null 条件裁剪、`@blank(?)` 替换。这些结构结果只由"参数是否存在"（null/空数组/空集合 vs 非空）决定，与具体值无关。`ProcessSqlStructureCache` 的键为"`@include` 展开后的 SQL 文本 + presence 签名 + 方言 + 反斜杠转义约定"，值为"裁剪后 SQL + 剩余参数名"；命中后按当前活值经 `matchNamedParam` 重新绑定，随后仍执行值敏感段（`like`/`@value`/`@joinFields`/`@split`/`in`/null 替换）并还原 `?` 占位符——`@loop` 内联值、like 通配符不会被固化。
+
+排除 `@if/@elseif/@else`、`@loop`（含 `@secure-loop`/`@loop-full`）、`#[… is :param]`；既无 `#[` 又无 `@blank(:name)` 的静态 SQL 不缓存。上限 2048 条、有界淘汰；`destroy()` 清空；参数全部剔除时保持 `Object[0]` 形态。需要关闭用 `ProcessSqlStructureCache.setEnabled(false)`（JVM 级 API，无配置项）。`@include` 在 `processSql` 之前展开，展开文本天然进入键。
+
+**2. 修复 6.0.8 引入的注释剔除缺陷（正确性）**
+
+6.0.8 的逐字符 `clearMark` 按首个 `]` 结束 `#[...]` 段：`@loop(:ids, " find_in_set(':ids[i]', ...) ")` 内的 `[:ids[i]]` 使段提前收尾，随后 `':ids[i]'` 的闭合引号被误判为字符串起点，段后与 ORDER BY 尾部的 `--`、`/* */` 注释不再剔除；尾部行注释还会吞掉分页追加的 `limit`/`top`。修复：`#[...]` 段按 `[`/`]` 成对定位（非 `#[` 的 `[...]` 保持 SQL Server 方括号语义）；段内递归剔除注释（深度上限 64）；未闭合标记降级为普通字符以保证其后注释仍被剔除；`sqlTailSeparator`/`markOriginalSql` 对尾部行注释补换行；自定义 `count-sql` 在挂载前按方言 clearMark 一次。
+
+**可见变化**：生成的 SQL 文本会变（原先泄漏的注释消失），无 API 变更。断言 SQL 文本的测试需同步。
+
+**3. @include 按查询方言重新展开（正确性）**
+
+此前 `@include(sqlId)` 首次展开后按父 `sqlId` 回写缓存，首个查询方言的片段被固化，其它方言查询静默复用错误 SQL（如 `nvl` 与 `coalesce`）。现 `Include` 跟踪方言敏感性：命中变体或该 id 存在任一已知变体即不回写，按查询方言惰性重展开（基座 SQL 仍按原始方言解析，`count-sql` 同步惰性转换）；`@include(:param)` 始终动态展开；`codeSqlCache` 跳过方言敏感条目。
+
+**4. Quarkus 扩展 1.0.2**
+
+独立版本线，依赖 core 6.0.18，基线 Quarkus 4.0.1 / Java 21+；Quarkus 3.x LTS 未适配。
+
+## 二十一、升级步骤建议
 
 1. 依赖版本号统一升级为 6.0.18（starter / spring / solon-plugin 与 core 同版本）；使用 Quarkus 时引入 `sagacity-sqltoy-quarkus:1.0.2`（扩展独立版本线，要求 Java 21）；
 2. 全局搜索 `parallQuery` / `ParallQuery`，改为 `parallelQuery` / `ParallelQuery`（IDE 重命名即可）；
