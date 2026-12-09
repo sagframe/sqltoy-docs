@@ -10,7 +10,7 @@
 | Connection pool | Druid, HikariCP or any other connection pool (sqltoy is not bound to a connection pool) |
 
 > [!NOTE]
-> For version numbers, refer to the latest release on [Maven Central](https://mvnrepository.com/artifact/com.sagframe/sagacity-sqltoy); this article uses `6.0.17` as an example.
+> For version numbers, refer to the latest release on [Maven Central](https://mvnrepository.com/artifact/com.sagframe/sagacity-sqltoy); this article uses `6.0.18` as an example.
 
 ## 2. Add Dependencies
 
@@ -22,15 +22,15 @@ Choose the corresponding artifact according to the framework you use (the groupI
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-spring-starter</artifactId>
-    <version>6.0.17</version>
+    <version>6.0.18</version>
 </dependency>
 ```
 
 **Gradle** (same coordinates; swap the artifactId per framework)
 
 ```groovy
-implementation 'com.sagframe:sagacity-sqltoy-spring-starter:6.0.17'
-// Kotlin DSL: implementation("com.sagframe:sagacity-sqltoy-spring-starter:6.0.17")
+implementation 'com.sagframe:sagacity-sqltoy-spring-starter:6.0.18'
+// Kotlin DSL: implementation("com.sagframe:sagacity-sqltoy-spring-starter:6.0.18")
 ```
 
 **Traditional Spring (XML/Java configuration)**
@@ -39,7 +39,7 @@ implementation 'com.sagframe:sagacity-sqltoy-spring-starter:6.0.17'
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-spring</artifactId>
-    <version>6.0.17</version>
+    <version>6.0.18</version>
 </dependency>
 ```
 
@@ -49,7 +49,7 @@ implementation 'com.sagframe:sagacity-sqltoy-spring-starter:6.0.17'
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-solon-plugin</artifactId>
-    <version>6.0.17</version>
+    <version>6.0.18</version>
 </dependency>
 ```
 

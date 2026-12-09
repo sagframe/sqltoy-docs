@@ -2,7 +2,8 @@ name: Deploy docs
 
 on:
   push:
-    branches: [main]
+    # sqltoy repos use "6.0" as the default branch; "main" kept for environments cloned off main
+    branches: [6.0, main]
   workflow_dispatch:
 
 permissions:

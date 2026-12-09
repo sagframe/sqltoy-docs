@@ -29,6 +29,10 @@
       {
         "text": "从 MyBatis 迁移",
         "link": "/introduction/migration"
+      },
+      {
+        "text": "版本与支持策略",
+        "link": "/introduction/support_policy"
       }
     ]
   },

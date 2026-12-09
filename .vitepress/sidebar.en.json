@@ -29,6 +29,10 @@
       {
         "text": "Migrating from MyBatis",
         "link": "/en/introduction/migration"
+      },
+      {
+        "text": "Version & Support Policy",
+        "link": "/en/introduction/support_policy"
       }
     ]
   },
