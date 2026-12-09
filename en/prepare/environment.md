@@ -59,8 +59,8 @@ implementation 'com.sagframe:sagacity-sqltoy-spring-starter:6.0.18'
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-quarkus</artifactId>
-    <!-- independent version line (first 1.0.0, current 1.0.1), not synced with core -->
-    <version>1.0.1</version>
+    <!-- independent version line (first 1.0.0, current 1.0.2), not synced with core -->
+    <version>1.0.2</version>
 </dependency>
 ```
 **Pure Java**: just include the core package `sagacity-sqltoy`; see [How to Use sqltoy in a Pure Java Project](/en/config/pure_java.md).

@@ -46,14 +46,14 @@
 </dependency>
 ```
 
-**Quarkus（6.0.16+，要求 Java 21）**
+**Quarkus（6.0.16+，基线 Quarkus 4.0.1 / Java 21+；Quarkus 3.x LTS 未适配）**
 
 ```xml
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-quarkus</artifactId>
-    <!-- 扩展独立版本线，不与 core 同步 -->
-    <version>1.0.0</version>
+    <!-- 扩展独立版本线（首发 1.0.0，当前 1.0.2），不随 core 版本号 -->
+    <version>1.0.2</version>
 </dependency>
 ```
 
