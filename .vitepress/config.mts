@@ -1,3 +1,6 @@
+import { readdirSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 import zhSidebar from './sidebar.zh.json'
 import enSidebar from './sidebar.en.json'
@@ -22,6 +25,53 @@ const HASH_REDIRECT = `(function () {
     location.replace(base + p + anchor);
   } catch (e) { /* ignore */ }
 })();`
+
+const CONFIG_DIR = dirname(fileURLToPath(import.meta.url))
+const DOCS_ROOT = resolve(CONFIG_DIR, '..')
+const SITE_HOST = 'https://sagframe.github.io'
+const SITE_BASE = '/sqltoy-docs'
+const OG_IMAGE = `${SITE_HOST}${SITE_BASE}/social-card.jpg`
+
+const ZH_DESC =
+  'SqlToy 是融合 JPA 式对象操作与原生动态 SQL 的 Java ORM：25 种方言、缓存翻译、四层分页优化、GraalVM 原生镜像与 Quarkus 官方扩展。'
+const EN_DESC =
+  'SqlToy is a Java ORM combining JPA-style object CRUD with native dynamic SQL: 25 dialects, cache translate, pagination optimization, GraalVM native, official Quarkus extension.'
+
+// Route path without the `.html` suffix, mirroring the rewrites below
+// (README.md -> index, en/README.md -> en/index). `relativePath` is reported
+// *after* the rewrite, so both `README` and `index` must map to the root route.
+function toRoute(relPath: string): string {
+  let p = relPath.replace(/\.md$/, '')
+  if (p === 'README' || p === 'index') return ''
+  if (p.endsWith('/README')) p = p.slice(0, -'README'.length)
+  else if (p.endsWith('/index')) p = p.slice(0, -'index'.length)
+  return p
+}
+
+function walkRoutes(dir: string, prefix = ''): string[] {
+  const files: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || entry.name === 'node_modules' || entry.name === 'dist') continue
+    if (entry.isDirectory()) {
+      files.push(...walkRoutes(join(dir, entry.name), `${prefix}${entry.name}/`))
+      continue
+    }
+    if (!entry.name.endsWith('.md') || entry.name.startsWith('_')) continue
+    files.push(`${prefix}${entry.name}`)
+  }
+  return files
+}
+
+// Every page that actually ships, used to emit hreflang only where a
+// counterpart locale exists (en has 67 pages, zh has 65 — they are not 1:1).
+const ROUTES = new Set(walkRoutes(DOCS_ROOT).map(toRoute))
+
+function urlForRoute(route: string): string {
+  if (route === '') return `${SITE_HOST}${SITE_BASE}/`
+  return route.endsWith('/')
+    ? `${SITE_HOST}${SITE_BASE}/${route}`
+    : `${SITE_HOST}${SITE_BASE}/${route}.html`
+}
 
 const GH = 'https://github.com/sagframe/sagacity-sqltoy'
 const GITEE = 'https://gitee.com/sagacity/sagacity-sqltoy'
@@ -52,11 +102,64 @@ export default defineConfig({
   head: [
     ['meta', { name: 'theme-color', content: '#6366f1' }],
     ['link', { rel: 'icon', type: 'image/png', href: '/sqltoy-docs/logo.png' }],
-    ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'SqlToy ORM' }],
-    ['meta', { property: 'og:image', content: 'https://sagframe.github.io/sqltoy-docs/logo.png' }],
     ['script', {}, HASH_REDIRECT],
   ],
+  // Per-page canonical + Open Graph + Twitter card + hreflang. Search engines
+  // need the zh/en pair to point at each other; social crawlers need a large
+  // image, otherwise a shared link renders as a bare text card.
+  transformHead({ pageData }) {
+    const relPath = pageData.relativePath || ''
+    if (!relPath || relPath.startsWith('404')) return []
+
+    const route = toRoute(relPath)
+    const isEn = route === 'en/' || route.startsWith('en/')
+    const zhRoute = isEn ? route.slice('en/'.length) : route
+    const enRoute = isEn ? route : `en/${route}`
+    const hasZh = ROUTES.has(zhRoute)
+    const hasEn = ROUTES.has(enRoute)
+    if (!hasZh && !hasEn) return []
+
+    const canonical = urlForRoute(route)
+    const zhUrl = hasZh ? urlForRoute(zhRoute) : ''
+    const enUrl = hasEn ? urlForRoute(enRoute) : ''
+
+    const isHome = route === '' || route === 'en/'
+    const rawTitle = String(pageData.frontmatter?.title || pageData.title || '')
+    const title = isHome
+      ? (isEn ? 'SqlToy ORM Documentation' : 'SqlToy ORM 中文文档')
+      : rawTitle.split(' | ')[0].trim() || 'SqlToy ORM'
+    const description = String(pageData.frontmatter?.description || pageData.description || '').trim() ||
+      (isEn ? EN_DESC : ZH_DESC)
+
+    const head: any[] = [
+      ['link', { rel: 'canonical', href: canonical }],
+      ['meta', { property: 'og:type', content: isHome ? 'website' : 'article' }],
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
+      ['meta', { property: 'og:url', content: canonical }],
+      ['meta', { property: 'og:image', content: OG_IMAGE }],
+      ['meta', { property: 'og:image:width', content: '1280' }],
+      ['meta', { property: 'og:image:height', content: '640' }],
+      ['meta', { property: 'og:image:alt', content: 'SqlToy — SQL-first ORM for Java' }],
+      ['meta', { property: 'og:locale', content: isEn ? 'en_US' : 'zh_CN' }],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+      ['meta', { name: 'twitter:title', content: title }],
+      ['meta', { name: 'twitter:description', content: description }],
+      ['meta', { name: 'twitter:image', content: OG_IMAGE }],
+    ]
+
+    if (hasZh && hasEn) {
+      head.push(
+        ['link', { rel: 'alternate', hreflang: 'zh-CN', href: zhUrl }],
+        ['link', { rel: 'alternate', hreflang: 'en', href: enUrl }],
+        ['link', { rel: 'alternate', hreflang: 'x-default', href: enUrl }],
+        ['meta', { property: 'og:locale:alternate', content: isEn ? 'zh_CN' : 'en_US' }],
+      )
+    }
+
+    return head
+  },
   // `base` is not applied to sitemap <loc> entries by VitePress; the build step
   // runs scripts/fix-sitemap.mjs to prefix them with /sqltoy-docs.
   sitemap: {
@@ -86,8 +189,7 @@ export default defineConfig({
       label: '简体中文',
       lang: 'zh-CN',
       title: 'SqlToy ORM 中文文档',
-      description:
-        'SqlToy 是融合 JPA 式对象操作与原生动态 SQL 的 Java ORM：25 种方言、缓存翻译、四层分页优化、GraalVM 原生镜像与 Quarkus 官方扩展。',
+      description: ZH_DESC,
       themeConfig: {
         nav: [
           { text: '快速开始', link: '/quickstart/helloworld' },
@@ -144,8 +246,7 @@ export default defineConfig({
       lang: 'en',
       link: '/en/',
       title: 'SqlToy ORM Documentation',
-      description:
-        'SqlToy is a Java ORM combining JPA-style object CRUD with native dynamic SQL: 25 dialects, cache translate, pagination optimization, GraalVM native, official Quarkus extension.',
+      description: EN_DESC,
       themeConfig: {
         nav: [
           { text: 'Quick start', link: '/en/quickstart/helloworld' },

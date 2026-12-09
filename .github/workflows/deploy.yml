@@ -45,5 +45,18 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Fetch the full history so the IndexNow step can diff this commit
+      # against its parent and submit only the pages that actually changed.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Ping IndexNow
+        if: github.event_name == 'push'
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: node scripts/indexnow.mjs
