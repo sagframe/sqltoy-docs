@@ -10,7 +10,7 @@
 | 连接池 | Druid、HikariCP 等任意连接池（sqltoy 不绑定连接池） |
 
 > [!NOTE]
-> 版本号请以 [Maven Central](https://mvnrepository.com/artifact/com.sagframe/sagacity-sqltoy) 最新版为准，本文以 `6.0.18` 为例。
+> 版本号请以 [Maven Central](https://mvnrepository.com/artifact/com.sagframe/sagacity-sqltoy) 最新版为准，本文以 `6.0.20` 为例。
 
 ## 二、引入依赖
 
@@ -22,7 +22,7 @@
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-spring-starter</artifactId>
-    <version>6.0.18</version>
+    <version>6.0.20</version>
 </dependency>
 ```
 
@@ -32,7 +32,7 @@
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-spring</artifactId>
-    <version>6.0.18</version>
+    <version>6.0.20</version>
 </dependency>
 ```
 
@@ -42,18 +42,18 @@
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-solon-plugin</artifactId>
-    <version>6.0.18</version>
+    <version>6.0.20</version>
 </dependency>
 ```
 
-**Quarkus（6.0.16+，基线 Quarkus 4.0.1 / Java 21+；Quarkus 3.x LTS 未适配）**
+**Quarkus（6.0.16+，基线 Quarkus 4.0.2 / Java 21+；Quarkus 3.x LTS 未适配）**
 
 ```xml
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-quarkus</artifactId>
-    <!-- 扩展独立版本线（首发 1.0.0，当前 1.0.2），不随 core 版本号 -->
-    <version>1.0.2</version>
+    <!-- 扩展独立版本线（首发 1.0.0，当前 1.0.4），不随 core 版本号 -->
+    <version>1.0.4</version>
 </dependency>
 ```
 

@@ -4,11 +4,11 @@ SqlToy ships with **25 built-in database dialects** (SAP HANA added in 6.0; High
 
 ## Mainstream Relational Databases
 
-MySQL, Oracle, PostgreSQL, SQL Server, DB2, SAP HANA, H2, SQLite, TiDB, OceanBase, PolarDB
+MySQL, Oracle, PostgreSQL, SQL Server (supported from 2016+ since 6.0.19; second/millisecond differences use DATEDIFF_BIG and return Long), DB2, SAP HANA, H2, SQLite, TiDB, OceanBase, PolarDB
 
 ## Chinese / Domestic Databases
 
-DM (Dameng), Kingbase, Oscar, HighGo, MogDB, Vastbase, StarDB, GaussDB, OpenGauss
+DM (Dameng), Kingbase (treated as PostgreSQL; configure dialect=mysql/oracle for MySQL/Oracle compatibility modes), Oscar, HighGo, MogDB, Vastbase, StarDB, GaussDB, OpenGauss
 
 ## Distributed OLAP Databases
 

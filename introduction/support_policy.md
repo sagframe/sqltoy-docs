@@ -8,9 +8,9 @@
 
 | 版本线 | 状态 | 基线 | 说明 |
 | --- | --- | --- | --- |
-| **6.0.x 核心** | 活跃：新特性 + 缺陷修复 | JDK 17+、Spring Boot 3.x–4.x | 当前版本 `6.0.18` |
+| **6.0.x 核心** | 活跃：新特性 + 缺陷修复 | JDK 17+、Spring Boot 3.x–4.x | 当前版本 `6.0.20` |
 | **5.6.100.jre8** | JDK 8 镜像线 | JDK 8 | 核心与 `6.0.14` 同步，含 6.0 的 API/包结构调整；支持 `quickvo-maven-plugin` |
-| **sagacity-sqltoy-quarkus 1.0.x** | 活跃，独立版本线 | Quarkus 4.0.1 / Java 21+ | 首版 `1.0.0` 随核心 6.0.16 发布，当前 `1.0.2`；**未适配** Quarkus 3.x LTS |
+| **sagacity-sqltoy-quarkus 1.0.x** | 活跃，独立版本线 | Quarkus 4.0.2 / Java 21+ | 首版 `1.0.0` 随核心 6.0.16 发布，当前 `1.0.4`；**未适配** Quarkus 3.x LTS |
 
 适配层跟随核心版本号：`sagacity-sqltoy-spring-starter`（Spring Boot）、`sagacity-sqltoy-spring`（传统 Spring）、`sagacity-sqltoy-solon-plugin`（Solon）、`sagacity-sqltoy`（纯 Java）。
 
@@ -45,8 +45,8 @@
 ## 六、明确承诺的兼容性
 
 - **JDK**：6.0.x 为 17+；JDK 8 走 `5.6.100.jre8`。
-- **框架**：Spring Boot 3.x/4.x（starter）、传统 Spring、Solon、Quarkus 4.0.1（Java 21）、纯 Java。
-- **数据库**：见[支持的数据库](/introduction/db_list.md)中的 25 种方言。覆盖程度并不均一——依赖数据库能力的特性（窗口函数、方言特有 DDL）跟随数据库本身，方言页面会写明差异。
+- **框架**：Spring Boot 3.x/4.x（starter）、传统 Spring、Solon、Quarkus 4.0.2（Java 21）、纯 Java。
+- **数据库**：见[支持的数据库](/introduction/db_list.md)中的 25 种方言。覆盖程度并不均一——依赖数据库能力的特性（窗口函数、方言特有 DDL）跟随数据库本身，方言页面会写明差异。**SQL Server 支持下限为 2016+**（6.0.19 起秒/毫秒差用 `DATEDIFF_BIG`）；Kingbase 按 PostgreSQL 处理，MySQL/Oracle 兼容模式须显式配 `dialect=mysql/oracle`（OceanBase 同理）。
 - **原生镜像**：支持 GraalVM native 构建，含构建期登记。只在 native 下出现的失败按缺陷处理，不算"不支持的配置"。
 
 ## 七、明确不承诺的内容

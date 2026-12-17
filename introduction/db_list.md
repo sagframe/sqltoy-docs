@@ -4,11 +4,11 @@ sqltoy 内置 25 种数据库方言（`dialect`，6.0 新增 SAP HANA，6.0.5 �
 
 ## 主流关系型数据库
 
-MySQL、Oracle、PostgreSQL、SQL Server、DB2、SAP HANA、H2、SQLite、TiDB、OceanBase、PolarDB
+MySQL、Oracle、PostgreSQL、SQL Server（6.0.19 起支持下限 2016+，秒/毫秒差用 DATEDIFF_BIG 返回 Long）、DB2、SAP HANA、H2、SQLite、TiDB、OceanBase、PolarDB
 
 ## 国产数据库
 
-达梦（DM）、人大金仓（Kingbase）、神通（Oscar）、瀚高（HighGo）、MogDB、Vastbase、StarDB、GaussDB、OpenGauss
+达梦（DM）、人大金仓（Kingbase）（按 PostgreSQL 处理；MySQL/Oracle 兼容模式须配 dialect=mysql/oracle）、神通（Oscar）、瀚高（HighGo）、MogDB、Vastbase、StarDB、GaussDB、OpenGauss
 
 ## 分布式 OLAP 数据库
 

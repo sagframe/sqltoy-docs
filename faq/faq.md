@@ -109,8 +109,8 @@ spring.sqltoy.breakWhenSqlRepeat=false
 处理方式（按优先级）：
 
 1. **把过滤条件下推到 @fast 内层**（内层能过滤的不要放到外层 join 条件里）；
-2. 用 `<count-sql>` 显式给出 count（`QueryExecutor.countSql(...)` 同理），这是最可控的做法；
-3. 确认不是 `union` 场景——`union` 的 count 有专门的 union-all-count 优化（拆分支求和），与 `@fast` 叠加时以 `count-sql` 为准。
+2. 用 `<count-sql>` 显式给出 count（`QueryExecutor.countSql(...)` 同理（但 XML 已定义 `<count-sql>` 时二者不可并存，6.0.19 起抛 DataAccessException，二选一）），这是最可控的做法；
+3. 确认不是 `union` 场景——`union` 的 count 有专门的 union-all-count 优化（拆分支求和）（6.0.20 起分支判定精确化：含 GROUP BY/HAVING/聚合/DISTINCT/LIMIT 的分支回退整体包裹计数，不再截 from 求和致总数偏大），与 `@fast` 叠加时以 `count-sql` 为准。
 
 详见[分页优化](/query/pagination.md)。
 

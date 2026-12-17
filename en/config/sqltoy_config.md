@@ -87,6 +87,7 @@ spring.sqltoy.defaultDataSource=crmDataSource
 #spring.sqltoy.dialectConfig.xxx=yyy
 # Dialect mapping for different databases (Map), e.g. treat a non-built-in database as a certain dialect: OSCAR-->oracle
 #spring.sqltoy.dialectMap.OSCAR=oracle
+# Kingbase is natively supported (treated as PostgreSQL): dialect=kingbase; MySQL/Oracle compatibility modes require dialect=mysql/oracle explicitly (OceanBase likewise)
 # Cross-database migration (6.0.15+): ignore the schema configured on entities (@Entity(schema=..) and the
 # implicit "schema.table" prefix in tableName); everything relies on the connection default schema.
 # Takes effect at entity parse time; autoDDL existence checks and foreign-key ordering fall back to the

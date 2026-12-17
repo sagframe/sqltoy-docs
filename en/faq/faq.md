@@ -109,8 +109,8 @@ See [Cache Translate](/en/quickstart/translates.md) and [Large-Scale Cache (FIFO
 Options, in order:
 
 1. **Push the filter into the @fast inner block** (anything the inner query can filter should not live in outer join conditions);
-2. Provide the count explicitly with `<count-sql>` (`QueryExecutor.countSql(...)` works too) — the most controllable option;
-3. Check for `union`: union counts have a dedicated union-all-count optimization (summing branches), and when combined with `@fast` the explicit `count-sql` wins.
+2. Provide the count explicitly with `<count-sql>` (`QueryExecutor.countSql(...)` works too) (but when XML already defines `<count-sql>` the two cannot coexist — since 6.0.19 this throws DataAccessException; pick one) — the most controllable option;
+3. Check for `union`: union counts have a dedicated union-all-count optimization (summing branches) (since 6.0.20 branch classification is precise: branches with GROUP BY/HAVING/aggregates/DISTINCT/LIMIT fall back to whole-branch wrapping instead of truncated summing that inflated totals), and when combined with `@fast` the explicit `count-sql` wins.
 
 See [Pagination Optimize](/en/query/pagination.md).
 

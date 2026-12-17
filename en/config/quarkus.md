@@ -8,12 +8,12 @@ Since 6.0.16, `sagacity-sqltoy-quarkus` is a proper Quarkus extension (runtime +
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-quarkus</artifactId>
-    <!-- the extension has its own version line (first 1.0.0, current 1.0.2); it does not follow the core version -->
-    <version>1.0.2</version>
+    <!-- the extension has its own version line (first 1.0.0, current 1.0.4); it does not follow the core version -->
+    <version>1.0.4</version>
 </dependency>
 ```
 
-Requirements: **Quarkus 4.0.1 / Java 21+**, a JDBC datasource extension (e.g. `quarkus-jdbc-h2`). Optional: `lettuce-core` (distributed ID), `caffeine` (translate cache), `mongodb-driver-sync` or `io.quarkus:quarkus-mongodb-client` (Mongo queries), `co.elastic.clients:elasticsearch-rest5-client` (Elasticsearch queries — core routes all elastic queries through Rest5Client).
+Requirements: **Quarkus 4.0.2 / Java 21+**, a JDBC datasource extension (e.g. `quarkus-jdbc-h2`). Optional: `lettuce-core` (distributed ID), `caffeine` (translate cache), `mongodb-driver-sync` or `io.quarkus:quarkus-mongodb-client` (Mongo queries), `co.elastic.clients:elasticsearch-rest5-client` (Elasticsearch queries — core routes all elastic queries through Rest5Client).
 
 ## Zero-Config Entity Discovery
 
@@ -181,12 +181,12 @@ Class-name extension points accept either a **CDI bean name** (reuses container 
 
 ## Boundaries
 
-- Quarkus 4.0.1 / Java 21 baseline; Quarkus 3.x LTS not adapted
+- Quarkus 4.0.2 / Java 21 baseline; Quarkus 3.x LTS not adapted
 - Named datasources via `quarkus.datasource."name".*`; sql.xml `dataSource="name"` routing
-- Dev-mode hot restart: JVM-static configs require full restart
+- Dev-mode hot restart: since 6.0.17 the holder's `destroy()` releases the JVM-static first claims and restores defaults, so a new context can re-claim them (`default-page-size`, `distribute-id-key-namespace`, `function-converts`, etc. take effect with the new configuration); overlapping applications in the same ClassLoader are not supported
 - Sharding strategy bean-style config not applicable; use `data-source-selector` extension point
 - `mongo-query-class` can be overridden; built-in `QuarkusMongoQuery` requires mongodb-driver-sync
-- **Deprecated API pending migration**: `@DefaultBean` is `@Deprecated(forRemoval)` since Quarkus 4.0; the official replacement is `@Reserve + @Priority` (equivalent to `@Reserve @Priority(0)`), but `@Reserve` is not yet present in the 4.0.1 arc/CDI artifacts, so the extension keeps `@DefaultBean` until the baseline provides it (yield semantics unchanged). Datasource resolution already uses `AgroalDataSourceUtil` instead of the equally for-removal `DataSources`.
+- **Deprecated API pending migration**: `@DefaultBean` is `@Deprecated(forRemoval)` since Quarkus 4.0; the official replacement is `@Reserve + @Priority` (equivalent to `@Reserve @Priority(0)`). The `@Reserve` migration waits until the baseline arc/CDI artifacts provide it; the extension keeps `@DefaultBean` for now (yield semantics unchanged). Datasource resolution already uses `AgroalDataSourceUtil` instead of the equally for-removal `DataSources`.
 
 ## Demo
 

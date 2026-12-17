@@ -155,6 +155,8 @@ page.setSkipQueryCount(true);   // 不查询总记录数
 Page result = lightDao.findPage(page, "sqltoy_staff_find", paramsMap, StaffInfo.class);
 ```
 
+> **6.0.19 起并存规则**：XML 已定义 `<count-sql>` 时，调用级再传 `QueryExecutor.countSql(...)` 会抛 `DataAccessException`（此前为静默覆盖）——二选一，或改用 `page.setSkipQueryCount` 跳过 count。同一 SQL 内主查询与 count-sql 不得混用命名/位置参数风格；位置参数 count 的 `?` 须按源顺序与主查询一一对应（不支持子集/乱序）。自定义 count 与主查询同口径做方言函数适配，`@include` count 保留展开源码按查询方言重解析。
+
 ---
 
 > 分页相关源码可参考 `org.sagacity.sqltoy.dialect.PageOptimizeUtils`（count 优化与快速分页引擎）与各数据库 `Dialect` 实现。

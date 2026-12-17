@@ -9,12 +9,12 @@
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-quarkus</artifactId>
-    <!-- 扩展独立版本线(首发 1.0.0,当前 1.0.2),不随 core 的版本号;扩展内部依赖对应的 sqltoy core -->
-    <version>1.0.2</version>
+    <!-- 扩展独立版本线(首发 1.0.0,当前 1.0.4),不随 core 的版本号;扩展内部依赖对应的 sqltoy core -->
+    <version>1.0.4</version>
 </dependency>
 ```
 
-- 编译基线 **Quarkus 4.0.1 / Java 21+**；
+- 编译基线 **Quarkus 4.0.2 / Java 21+**；
 - 应用需自带数据源扩展（如 `quarkus-jdbc-h2` / `quarkus-jdbc-postgresql`）；
 - 可选：`io.lettuce:lettuce-core`（分布式 ID 默认实现）、`com.github.ben-manes.caffeine:caffeine`（cache-type=caffeine）、`org.mongodb:mongodb-driver-sync` 或 `io.quarkus:quarkus-mongodb-client`（Mongo 查询）、`co.elastic.clients:elasticsearch-rest5-client`（Elasticsearch 查询，core 的 elastic 查询统一走 Rest5Client）。
 
@@ -223,12 +223,12 @@ Page next = lightDao.elastic().sql("es_staff_sql").resultType(StaffVO.class).fin
 
 ## 八、边界
 
-- 基线 Quarkus 4.0.1 / Java 21；Quarkus 3.x LTS 未适配；
+- 基线 Quarkus 4.0.2 / Java 21；Quarkus 3.x LTS 未适配；
 - 命名数据源经 `quarkus.datasource."name".*` 配置，sql.xml 中 `dataSource="name"` 路由；
 - `mongo-query-class` 可覆盖为自定义实现；默认内置 `QuarkusMongoQuery`（需 mongodb-driver-sync）；
-- dev 模式热重启后 JVM 级静态配置（`default-page-size`、`distribute-id-key-namespace`、`function-converts` 等）不生效，需完全重启；
+- dev 模式热重启：6.0.17 起持有者 `destroy()` 释放 JVM 级静态首占并还原默认，新上下文可重新认领（`default-page-size`、`distribute-id-key-namespace`、`function-converts` 等随新配置生效）；同 ClassLoader 不支持多应用重叠运行；
 - 分库分表策略的 bean 式配置不适用（Spring bean 机制），可通过 `data-source-selector` 扩展点实现；
-- **待迁移的过时 API**：`@DefaultBean` 自 Quarkus 4.0 起标记 `@Deprecated(forRemoval)`，官方替代为 `@Reserve + @Priority`（等价 `@Reserve @Priority(0)`），但 `@Reserve` 在 4.0.1 的 arc/CDI 制品中尚未提供，故扩展暂沿用 `@DefaultBean`，待基线升级后迁移（退让语义不变）。数据源解析已改用 `AgroalDataSourceUtil`（替代同样标记 forRemoval 的 `DataSources`）。
+- **待迁移的过时 API**：`@DefaultBean` 自 Quarkus 4.0 起标记 `@Deprecated(forRemoval)`，官方替代为 `@Reserve + @Priority`（等价 `@Reserve @Priority(0)`）；`@Reserve` 迁移待基线 arc/CDI 制品提供后进行，扩展暂沿用 `@DefaultBean`（退让语义不变）。数据源解析已改用 `AgroalDataSourceUtil`（替代同样标记 forRemoval 的 `DataSources`）。
 
 ## 九、演示项目
 

@@ -5,18 +5,24 @@ This chapter targets **database migration** projects (migrating from Oracle, MyS
 ## 1. Assess First: Map the Adaptation Surface
 
 1. **Classify SQL sources**: object operations (save/update/delete/load/updateFetch, etc.) have pagination, locking, merge and primary-key backfill generated per dialect by the framework — **no refactoring needed**; what actually needs assessment is custom sql (the three forms: xml configuration, `@Sql` annotations, and code sql — see [Dynamic SQL Specification](/en/query/dynamic_sql.md));
-2. **Confirm target-database coverage**: see [Supported Databases](/en/introduction/db_list.md) for the dialect list; for domestic databases without a dedicated dialect (especially PostgreSQL derivatives), first alias them onto the nearest dialect via `dialect` / `dialectMap`:
+2. **Confirm target-database coverage**: see [Supported Databases](/en/introduction/db_list.md) for the dialect list. **Kingbase is natively supported and treated as PostgreSQL** (`dialect=kingbase`); when Kingbase runs in MySQL/Oracle compatibility mode, configure the matching dialect explicitly (OceanBase likewise) — `dialect=mysql` means MySQL-dialect SQL output, and the framework does not change for the target database's own compatibility gaps:
 
 ```properties
-spring.sqltoy.dialectMap.kingbase=mysql
+# Kingbase PG-like mode (the default form)
+spring.sqltoy.dialect=kingbase
+# Kingbase MySQL / Oracle compatibility mode: pick the one matching the actual form
+# spring.sqltoy.dialect=mysql
+# spring.sqltoy.dialect=oracle
 ```
+
+For other databases without a dedicated dialect (especially PostgreSQL derivatives), first alias them onto the nearest dialect via `dialectMap` (e.g. map a PG derivative onto `opengauss` / `postgresql`);
 
 3. **Assess primary-key strategy**: `identity`/`sequence` carry dialect and case-sensitivity differences across databases; for a database migration prefer programmatic keys (22-digit/26-digit/snowflake/UUID) to eliminate this class of difference at the source — see [Primary Key Strategies](/en/primarykey/sqltoy_primarykey.md); existing sequence-based tables keep working, with backfill handled per dialect.
 
 ## 2. Configuration: Switch On Cross-DB Adaptation
 
 ```properties
-# automatic cross-DB function adaptation (28 built-in functions)
+# automatic cross-DB function adaptation (33 built-in function classes)
 spring.sqltoy.functionConverts=default
 # reserved words used by the project; object operations and cross-DB SQL adapt automatically
 spring.sqltoy.reservedWords=maxvalue,minvalue

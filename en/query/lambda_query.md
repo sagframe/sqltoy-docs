@@ -500,7 +500,7 @@ Page<StaffOrganVO> page = lightDao.lambdaQuery(StaffOrganVO.class)
 
 `@fast` can also be nested inside a CTE body: `.with("tmp", q)` where `q` internally uses `fromFast(...)` → `WITH tmp AS (SELECT * FROM @fast(..) t1 ...)`.
 
-**An even leaner count**: `.countSql("select count(1) from staff where status=:p1")` supplies a hand-written count that is leaner than the inner @fast count (effective only for `findPage` on the join/SQL channel), corresponding to sqltoy's `count-sql` configuration.
+**An even leaner count**: `.countSql("select count(1) from staff where status=:p1")` supplies a hand-written count that is leaner than the inner @fast count (effective only for `findPage` on the join/SQL channel), corresponding to sqltoy's `count-sql` configuration. (note: when XML already defines `<count-sql>`, passing `.countSql(...)` throws `DataAccessException` since 6.0.19 — see [Pagination](/en/query/pagination.md))
 
 ### UNION / UNION ALL
 

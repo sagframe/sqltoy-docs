@@ -63,7 +63,7 @@ function walkRoutes(dir: string, prefix = ''): string[] {
 }
 
 // Every page that actually ships, used to emit hreflang only where a
-// counterpart locale exists (en has 67 pages, zh has 65 — they are not 1:1).
+// counterpart locale exists (zh and en are kept 1:1, 65 content pages each).
 const ROUTES = new Set(walkRoutes(DOCS_ROOT).map(toRoute))
 
 function urlForRoute(route: string): string {

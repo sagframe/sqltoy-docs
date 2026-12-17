@@ -568,7 +568,7 @@ Page<StaffOrganVO> page = lightDao.lambdaQuery(StaffOrganVO.class)
 
 `@fast` 也可嵌进 CTE 体：`.with("tmp", q)` 且 `q` 内部用 `fromFast(...)` → `WITH tmp AS (SELECT * FROM @fast(..) t1 ...)`。
 
-**更精简的 count**：`.countSql("select count(1) from staff where status=:p1")` 提供比 @fast 内层 count 更精简的手写 count（仅 join/SQL 通道 findPage 生效），对应 sqltoy 的 `count-sql` 配置。
+**更精简的 count**：`.countSql("select count(1) from staff where status=:p1")` 提供比 @fast 内层 count 更精简的手写 count（仅 join/SQL 通道 findPage 生效），对应 sqltoy 的 `count-sql` 配置。（注意：XML 已定义 `<count-sql>` 时不可再传 `.countSql(...)`，6.0.19 起并存抛 `DataAccessException`，见[分页优化](/query/pagination.md)）
 
 ### UNION / UNION ALL
 

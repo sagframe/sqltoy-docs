@@ -28,6 +28,8 @@ TranslateManager translateManager = lightDao.getSqlToyContext().getTranslateMana
 | `removeCacheUpdater(CheckerConfigModel model)` | 移除缓存更新检测器 |
 | `getAllTranslates()` | 获取全部缓存翻译配置 |
 
+> **缓存 API 契约（6.0.19/6.0.20 明确）**：`getCacheData()` 返回的 live map **仅供只读，严禁原地修改**——缓存被后台/动态缓存并发修改属正常，框架不为遍历做额外保护；增量更新请用 `putCacheData` 或 `clear` 后重拉。`putCacheData` 语义：**静态缓存整份替换、动态缓存 putAll 合并**（清空动态缓存用 `clear(cacheName, cacheType)`；`clear(cacheName, null)` 对 grouped 动态缓存清全部类型；`removeCache` 同步清理动态缓存）。绕过框架写路径直接改 map 的，倒排索引须自行 `invalidateMatchIndex`。
+
 ## 三、两类典型场景
 
 **1）只动态控制缓存数据**（缓存已在 translate.xml 中定义）：直接用 `getCacheData`/`putCacheData`/`clear` 读写、刷新缓存内容，例如业务变更后主动刷新某条码值缓存。

@@ -60,7 +60,7 @@ sqltoy 的全部注解都位于 `org.sagacity.sqltoy.config.annotation`（共 23
 | `generatedType` | `GeneratedType` | `DEFAULT` | 生成列：`DEFAULT`（普通）/`VIRTUAL`（虚拟列）/`STORED`（存储生成列） |
 | `keyword` | boolean | `false` | 列名是否数据库保留字（影响对象操作为列名加引用符） |
 | `comment` | String | `""` | 列注释 |
-| `defaultValue` | String | `SqlToyConstants.DEFAULT_NULL` | 建表默认值；未设置表示无默认值 |
+| `defaultValue` | String | `SqlToyConstants.DEFAULT_NULL` | 建表默认值；未设置表示无默认值；与 identity 策略的交互（6.0.20 起）：Oracle 原生 identity 须留空 defaultValue（库自增+回取），填序列表达式则走旧 sequence 模拟，见[主键策略](/primarykey/sqltoy_primarykey.md) |
 | `autoIncrement` | boolean | `false` | 是否自增列（DDL 用） |
 
 > `keyword=true` 与全局 `spring.sqltoy.reservedWords` 是两条不同路径：前者解决**对象操作**中该列名的引用，后者解决**自定义 SQL** 中保留字的按方言适配，详见[常见问题](/faq/faq.md)。
@@ -79,7 +79,7 @@ sqltoy 的全部注解都位于 `org.sagacity.sqltoy.config.annotation`（共 23
 
 | 属性 | 类型 | 默认 | 说明 |
 | --- | --- | --- | --- |
-| `strategy` | String | `assign` | 主键策略：`assign`（手工赋值）、`sequence`、`identity`、`default`（22 位）、`nanotime`（26 位）、`snowflake`、`UUID`、`ULID`、`redis` 等，取值与[主键策略](/primarykey/sqltoy_primarykey.md)一致 |
+| `strategy` | String | `assign` | 主键策略：`assign`（手工赋值）、`sequence`、`identity`、`default`（22 位）、`nanotime`（26 位）、`snowflake`、`UUID`、`ULID`、`redis` 等，取值与[主键策略](/primarykey/sqltoy_primarykey.md)一致；Oracle 12c+ 原生 identity 自 6.0.20 起按 defaultValue 留空判定（见主键策略页） |
 | `sequence` | String | `""` | `sequence` 策略对应的序列名 |
 | `generator` | String | `""` | 自定义生成器实现类（实现 `IdGenerator`），配置后优先于 `strategy` 的内置实现 |
 | `isAssist` | boolean | `false` | 辅助主键：分区表的分区字段在有主键时必须同为主键，用它标记（mysql、pg 等） |

@@ -49,6 +49,8 @@ sqltoy 的主键分两类：**程序化主键**（框架或自定义生成器产
 
 **自动推断**（不配置 `primary-key` 时）：`bigint` → 雪花算法；22 位字符 → `DefaultIdGenerator`；26 位字符 → `NanoTimeIdGenerator`；`identity` 列 → 由数据库生成，无需配置。
 
+**Oracle 原生 identity（12c+，6.0.20 起）**：`@Id(strategy="identity")` 且主键字段 `@Column(defaultValue)` **留空**时判定为原生 identity 列——insert 省略主键列，由数据库自增并经列提示 `getGeneratedKeys` 回取写回实体（save/saveAll/saveOrUpdate/saveAllIgnoreExist/级联一致）；`defaultValue` 填序列表达式（如 `seq.nextval`）的老写法继续按 sequence 表达式模拟；`strategy="sequence"` 不变。判定以实体字段 defaultValue 为兼容层（库端 DATA_DEFAULT 两者同为 .nextval 形态，不可据此区分）；Oracle explicit id 配合 IDENTITY 不再人工赋值（与 PostgreSQL 口径一致）；Oracle11/DM/OceanBase 维持 identity→sequence 模拟。
+
 真实的 sequence 配置示例：
 
 ![quickvo.xml 中配置 sequence 策略](../_media/pk-quickvo-sequence.png)

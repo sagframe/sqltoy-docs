@@ -60,7 +60,7 @@ Every sqltoy annotation lives in `org.sagacity.sqltoy.config.annotation` (23 in 
 | `generatedType` | `GeneratedType` | `DEFAULT` | Generated column: `DEFAULT` (plain) / `VIRTUAL` / `STORED` |
 | `keyword` | boolean | `false` | Whether the column name is a database reserved word (quoted by object operations) |
 | `comment` | String | `""` | Column comment |
-| `defaultValue` | String | `SqlToyConstants.DEFAULT_NULL` | Default value used in DDL; unset means no default |
+| `defaultValue` | String | `SqlToyConstants.DEFAULT_NULL` | Default value used in DDL; unset means no default; interaction with the identity strategy (since 6.0.20): leave defaultValue empty for Oracle native identity (DB-generated + retrieved), a sequence expression keeps the legacy sequence simulation — see [Primary Key Strategies](/en/primarykey/sqltoy_primarykey.md) |
 | `autoIncrement` | boolean | `false` | Whether the column auto-increments (DDL) |
 
 > `keyword=true` and the global `spring.sqltoy.reservedWords` are two different paths: the former handles quoting of that column in **object operations**, the latter makes **custom SQL** adapt reserved words per dialect. See [FAQ](/en/faq/faq.md).
@@ -79,7 +79,7 @@ Every sqltoy annotation lives in `org.sagacity.sqltoy.config.annotation` (23 in 
 
 | Attribute | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `strategy` | String | `assign` | `assign` (manual), `sequence`, `identity`, `default` (22 digits), `nanotime` (26 digits), `snowflake`, `UUID`, `ULID`, `redis`, etc. — same values as [Primary Key Strategies](/en/primarykey/sqltoy_primarykey.md) |
+| `strategy` | String | `assign` | `assign` (manual), `sequence`, `identity`, `default` (22 digits), `nanotime` (26 digits), `snowflake`, `UUID`, `ULID`, `redis`, etc. — same values as [Primary Key Strategies](/en/primarykey/sqltoy_primarykey.md); Oracle 12c+ native identity is detected since 6.0.20 by an empty defaultValue (see the primary-key page) |
 | `sequence` | String | `""` | Sequence name for the `sequence` strategy |
 | `generator` | String | `""` | Custom generator class (implementing `IdGenerator`); when set it wins over the built-in `strategy` |
 | `isAssist` | boolean | `false` | Assist key: on partitioned tables the partition column must be part of the primary key, so mark it here (mysql, pg, etc.) |

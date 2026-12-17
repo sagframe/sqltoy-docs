@@ -28,6 +28,8 @@ TranslateManager translateManager = lightDao.getSqlToyContext().getTranslateMana
 | `removeCacheUpdater(CheckerConfigModel model)` | Remove a cache update checker |
 | `getAllTranslates()` | Get all cache translate configurations |
 
+> **Cache API contract (clarified in 6.0.19/6.0.20)**: the live map returned by `getCacheData()` is **read-only — never modify it in place**; concurrent modification by background/dynamic caches is normal and the framework adds no traversal protection; use `putCacheData` or `clear` + re-fetch for incremental updates. `putCacheData` semantics: **wholesale replacement for static caches, putAll merge for dynamic caches** (empty a dynamic cache with `clear(cacheName, cacheType)`; `clear(cacheName, null)` clears all types of a grouped dynamic cache; `removeCache` also clears dynamic caches). If you bypass the framework write paths and modify the map directly, invalidate the inverted index yourself via `invalidateMatchIndex`.
+
 ## 3. Two Typical Scenarios
 
 **1) Only dynamically control cache data** (the cache is already defined in translate.xml): directly use `getCacheData`/`putCacheData`/`clear` to read, write, and refresh cache content — for example, proactively refreshing the cached value of a code after a business change.

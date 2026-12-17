@@ -1,13 +1,13 @@
 # Upgrade to 6.0.x
 
-Changes and notes for upgrading from 5.6.x to the 6.0 line (currently 6.0.18). All changes have been verified against the 6.0 source code.
+Changes and notes for upgrading from 5.6.x to the 6.0 line (currently 6.0.20). All changes have been verified against the 6.0 source code.
 
 ## 1. Environment Requirements
 
 | Item | Requirement |
 | --- | --- |
 | JDK | **17+** (targeting Spring Boot 3/4); JDK 8 projects should use `5.6.100.jre8` (core fully synced with 6.0.14, including the API/package changes in sections 2/3 of this guide; also works with the quickvo-maven-plugin) |
-| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.18; Quarkus users additionally add `sagacity-sqltoy-quarkus:1.0.2` (independent version line) |
+| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.20; Quarkus users additionally add `sagacity-sqltoy-quarkus:1.0.4` (independent version line) |
 | Configuration parameters | Two parameters are added on top of the 58 `spring.sqltoy.*` parameters of 6.0.2: `realDialectFirst` (new in 6.0.3) and `ddlLowerOrUpper` (exposed as a starter property since 6.0.3); all other parameters are unchanged (parameters added in later versions are covered in their respective sections below and are all optional), and existing configuration files need no adjustment |
 
 ## 2. API Changes (Code Changes Required)
@@ -554,6 +554,8 @@ Statements are parsed once at startup, but `processSql` still runs on every call
 
 Excluded: `@if/@elseif/@else`, `@loop` (including `@secure-loop` / `@loop-full`), `#[… is :param]`; static SQL with neither `#[` nor `@blank(:name)` is not cached. The cache is bounded at 2,048 entries, cleared by `destroy()`, and preserves the `Object[0]` shape when every parameter is pruned. To turn it off: `ProcessSqlStructureCache.setEnabled(false)` (JVM-level API, no configuration key). `@include` expands before `processSql`, so the expanded text is part of the key by construction.
 
+> Two refinements since 6.0.20: SQL containing indexed named parameters such as `:ids[0]` is excluded from the cache entirely (same presence signature, different structure); `destroy()` no longer clears the JVM-shared cache (entries are context-independent, so contexts no longer affect each other). See section 21.
+
 **2. Comment-stripping fix (a 6.0.8 regression)**
 
 The char-by-char `clearMark` from 6.0.8 closed a `#[...]` segment at the first `]`. With `@loop(:ids, " find_in_set(':ids[i]', ...) ")` inside, `[:ids[i]]` ended the segment early; the closing quote of `':ids[i]'` was then read as a string start, so `--` / `/* */` comments after the segment and in the trailing `ORDER BY` survived. A trailing line comment also swallowed the `limit` / `top` appended by pagination. Fixed by pairing `[`/`]` for `#[...]` segments (non-`#[` brackets keep SQL Server identifier semantics), stripping comments recursively inside the segment (depth capped at 64), degrading unclosed markers to ordinary characters so later comments are still removed, adding newline guards for trailing line comments (`sqlTailSeparator` / `markOriginalSql`), and clearing a custom `count-sql` once per dialect before attaching it.
@@ -568,9 +570,54 @@ Previously the first expansion was written back under the parent `sqlId`, freezi
 
 Independent version line, depends on core 6.0.18, baseline Quarkus 4.0.1 / Java 21+; Quarkus 3.x LTS is not adapted.
 
-## 21. Recommended Upgrade Steps
+## 21. What's New in 6.0.19 / 6.0.20 (combined)
 
-1. Upgrade the dependency version numbers uniformly to 6.0.18 (starter / spring / solon-plugin use the same version as core); for Quarkus add `sagacity-sqltoy-quarkus:1.0.2` (independent version line, requires Java 21);
+> 6.0.19 (Quarkus extension 1.0.3) was published on 2026-12-14; 6.0.20 (extension 1.0.4) followed. The two releases are documented together — **upgrade directly to 6.0.20**. Full item-by-item detail: [combined release note](https://github.com/sagframe/sagacity-sqltoy/blob/6.0/announce-6.0.19-6.0.20.en.md).
+
+**1. New capabilities & performance**
+
+- **Date-function parameter typing**: adapter-boundary `cast(? as timestamp)` plus a PG-family value-sensitive pass typing by the runtime argument type, covering `year/month/day/hour/minute/second/week/weekday/dayofweek`, `last_day/add_months/date_add/date_sub/dateadd`, `trunc/date_trunc`, `extract/date_part`, etc.; dialects: PG/PG14, Kingbase (PG-like mode), openGauss, GaussDB/MogDB/Vastbase/StarDB/Oscar/HighGo, DB2, DM, MySQL, SQL Server, H2; binds LocalDate/LocalDateTime/Timestamp/ISO strings/OffsetDateTime and types literals; time-component parameterization fixed (`hour(:d)`, `extract(hour from :d)`, `date_trunc('hour',:d)`, ...); PG interval arguments are not mis-cast; re-parsing idempotent. Verified on a 4-database × 134-case real-DB matrix (PG 18 / openGauss / HighGo / Vastbase);
+- **Custom count SQL goes through dialect function adaptation**: XML `<count-sql>` / `QueryExecutor.countSql()` get the same comment stripping + function conversion as the main query; counts keep their expanded source for cross-dialect re-parsing (realDialectFirst / CrossDbAdapter); `@include` counts fixed likewise; positional counts are numbered from source before adaptation so parameter order matches the main query (fixes silent wrong totals with argument-swapping functions such as two-argument `datediff`); pagination count cache keys use type + length-prefix encoding; call-level counts join the optimize key and are clone-isolated;
+- **Dialect cache isolation & source retention**: code-SQL cache keys carry dialect/sqlType/whitespace policy/full text; `sourceSql`/`sourceCountSql` retained; cross-dialect reuse no longer mismatches;
+- **Function scanner guards**: qualified `schema.func(` names and `insert into concat(` / CTE definition names are no longer mis-rewritten;
+- **DM `unix_timestamp` / SQL Server `from_unixtime` epoch rework**: DM8 has no native function — adapter implementation (column-inline GROUP BY support, NULL-safe nvl+case, 2040/negative/timezone adaptation); SQL Server year-2040 overflow fixed (subquery-free inline day-splitting; `sqltoy_args` single evaluation for literal `?`);
+- **FindInSet list-parameter rework**: projection returns the position, condition returns a boolean; Oracle/DB2/Kingbase list `?` adaptation;
+- **union-all-count precise branch classification**: branches with GROUP BY/HAVING/aggregates/DISTINCT/LIMIT are no longer truncated-and-summed (silent wrong totals); they fall back to whole-branch wrapping;
+- **Oracle native identity (12c+)**: `strategy="identity"` with the PK field's `defaultValue` left empty → insert omits the PK column, the database generates it and the key is retrieved via column hints (fixes ORA-01400); a `defaultValue` holding a sequence expression keeps the legacy sequence simulation; Oracle11/DM/OceanBase unchanged;
+- **SpringRedisIdGenerator hot path**: a dedicated counter template is built once at initialize (compatible with existing `SQLTOY_GL_ID:` keys); `generateId` increments directly — no more per-call `new RedisAtomicLong` and extra `setIfAbsent` round trip;
+- **processSql structural cache refinements** (introduced in 6.0.18): `:ids[0]` indexed-parameter SQL excluded; `destroy()` no longer clears the shared cache;
+- **Tenant interceptor top-level awareness**: maskTopLevel fixes select-list subqueries stripping the main table's tenant filter (security-grade); top-level OR parenthesization; Oracle11 pagination injects at the original query level;
+- **Other**: `@fast` tail positional parameters merged into paramsName; sqlTailSeparator newline guards extended (mysql `\'` / PG dollar / Oracle q-quote); cascade-delete child EXISTS authorization; cache-checker failures no longer advance the cursor; FIFOMap putAll/containsKey synchronization; DB2 GSE version-aware fallback; inverted-index build snapshot; multi-level translation NULL short-circuit; `clear(cacheName,null)` clears all grouped types; `removeCache` clears dynamic caches.
+
+**2. Behavior changes (upgrade attention)**
+
+1. **SQL Server floor raised to 2016+**: `datediff`/`timestampdiff` second/millisecond differences and `unix_timestamp` use `DATEDIFF_BIG`; results change Integer → **Long** (check casts); 2012/2014 must upgrade the database first;
+2. **XML `<count-sql>` + `QueryExecutor.countSql()` coexistence throws `DataAccessException`** (previously overrode); pick one, or use `page.setSkipQueryCount`;
+3. **Named main query + positional count is unsupported** (Parameter #1 not set is by design); keep count and main-query parameter styles consistent and in the same order;
+4. **Tenant SQL with UNION/INTERSECT/EXCEPT/MINUS is fail-closed** (previously only the first branch was filtered — cross-tenant leak risk); write tenant conditions explicitly or split the query;
+5. **Invalid cache-arg aliases fail loudly**: aliases are validated against **the SQL's own declared parameters** (aliases merged into the full parameter set at parse time no longer make the check trivially true); invalid alias + tighten + null-containing parameters no longer silently widen the query;
+6. **Date-function pre-processing contract**: Oracle/DM String date parameters, DB2 three-argument negative-start substr, ClickHouse bare-string date arguments and PG compound expressions with parameters are not auto-adapted — pass Date/Timestamp or use explicit to_date/cast in SQL;
+7. **Kingbase/OceanBase dialect routing**: Kingbase is treated as PostgreSQL (`dialect=kingbase`); MySQL/Oracle compatibility modes must configure `dialect=mysql/oracle`; OceanBase likewise; target-database compatibility gaps are not worked around in the framework;
+8. **Conservative function pass-through**: DateDiff positional parameters pass through when binding order cannot be preserved (named forms keep converting); SQL Server decode-with-positional-in-aggregate passes through as IGNORE and multi-field IN is disabled (OR fallback); Instr four-argument occurrence passes through on MySQL-family and is carried via derived columns on Oracle-family;
+9. **Cache API contract**: `getCacheData` returns a live map **for reading only** (never modify in place; the framework adds no traversal protection); `putCacheData` replaces wholesale for static caches and **merges via putAll for dynamic caches** (semantics unchanged);
+10. **Oracle identity explicit ids are no longer assigned manually** (aligned with PostgreSQL identity semantics);
+11. **JDK 23+ builds** need annotation processing enabled (the core pom sets `<proc>full</proc>`; from source use `-Dmaven.compiler.proc=full`).
+
+**3. Dependency upgrades**
+
+mongo driver **5.17.0** (all modules; starter/quarkus add driver-core/bson/bson-record-codec alignment against BOM-managed mixed versions), elasticsearch-rest5-client **9.6.0**, httpclient5 **5.6.6**, jackson2 **2.23.1** / jackson3 **3.3.1**, sqlite-jdbc 3.55.0.0 (test); Quarkus extension baseline **4.0.2** (Java 21+ unchanged); spring-boot 4.2.0 / solon 4.2.0 unchanged; vastbase-jdbc stays 2.16.1v (upstream shades the postgresql class set).
+
+**4. Quarkus extension 1.0.3 / 1.0.4**
+
+1.0.3: `SqlToyLifecycleObserver` StartupEvent fallback open + producer/observer open-once per lifecycle (fixes resources closed after application-defined SqlToyContext beans and dev-mode restarts). 1.0.4: baseline 4.0.2, mongo four-artifact alignment, depends on core 6.0.20. Erratum: the ServiceRegistrar migration actually shipped in **1.0.2** (the "1.0.1" claim in the 6.0.16/6.0.17 note was wrong); the `@DefaultBean` → `@Reserve` migration waits until the baseline artifacts provide it.
+
+**5. Main fixes (no code change required)**
+
+Instr positional-parameter order preservation (`charindex/position/locate(?,?)` silent mis-binding fixed, verified on 17 real databases); DateAdd DM decimal division for time units (`2/24=0` fixed); OpenGauss A-compat datediff natural-day difference; ClickHouse DateDiff full-unit semantics + bare current_date→today(); concat_ws named NULL-separator guard (Oracle/DB2/DM/HANA) and DB2 three-argument null check (-418); function idempotency (CurrentDate TRUNC nesting, SubStr DB2 guard re-wrapping, Extract CAST dedup); translate null guards (multi-level NULL short-circuit, dynamic batch null, warn with null values); inverted-index orderOf==null live-scan fallback; pagination count cache-key encoding; REST detection parse-failure propagation; Locale.ROOT / FileUtil URI fallback decoding / Blob stream release.
+
+## 22. Recommended Upgrade Steps
+
+1. Upgrade the dependency version numbers uniformly to 6.0.20 (starter / spring / solon-plugin use the same version as core); for Quarkus add `sagacity-sqltoy-quarkus:1.0.4` (independent version line, requires Java 21);
 2. Search globally for `parallQuery` / `ParallQuery` and change them to `parallelQuery` / `ParallelQuery` (an IDE rename is enough);
 3. If you have custom `DataSourceCallbackHandler` implementations, adjust the `doConnection` signature to take a `DBProfile` parameter;
 4. If you reference the framework internal utility classes listed in the table above, adjust the imports to their new package locations;

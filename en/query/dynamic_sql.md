@@ -151,6 +151,8 @@ List result = lightDao.findEntity(DeviceOrderVO.class, EntityQuery.create()
 
 > **Reverse cache matching (cache-arg)** is a signature sqltoy capability; see [Cache Translate in Action](/en/quickstart/translates.md) and [Large-Scale Cache (FIFO)](/en/translate/sqltoy_FIFO_translate.md).
 
+> **Alias validation (since 6.0.20)**: `alias-name` must be **a parameter the SQL itself declares** (e.g. `:staffIds` in `#[and STAFF_ID in (:staffIds)]`); the match result is written into that alias slot. An alias missing from the SQL's declared parameters is a configuration error and throws `CacheArgFailFastException` (previously aliases merged into the full parameter set at parse time made the check trivially true, so misspellings silently widened queries). Invalid alias + `tighten` + null-containing parameters also fails loudly instead of silently keeping the original parameter.
+
 ### 4.5 Complete Example of Parameter Forms
 
 A single `<sql>` that condenses all parameter forms sqltoy supports (single value, collection expansion, array index range, tuple multi-parameter, object property path, hierarchical nesting, bracket groups), combined with filters preprocessing, forming the typical business shape of "**query conditions separated from the concrete SQL**":

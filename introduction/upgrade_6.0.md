@@ -1,13 +1,13 @@
 # 6.0 升级指南
 
-从 5.6.x 升级到 6.0 线（当前 6.0.18）的变更点与注意事项。变更内容均对照 6.0 源码核实。
+从 5.6.x 升级到 6.0 线（当前 6.0.20）的变更点与注意事项。变更内容均对照 6.0 源码核实。
 
 ## 一、环境要求
 
 | 项 | 要求 |
 | --- | --- |
 | JDK | **17+**（面向 Spring Boot 3/4）；JDK 8 项目请使用 `5.6.100.jre8`（core 与 6.0.14 全量同步，含本指南第二/三节的 API 与包变更，支持 quickvo-maven-plugin 插件） |
-| 依赖坐标 | 不变：`com.sagframe:sagacity-sqltoy`（及 spring / spring-starter / solon-plugin），仅版本号升级为 6.0.18；Quarkus 用户另加 `sagacity-sqltoy-quarkus:1.0.2`（扩展独立版本线） |
+| 依赖坐标 | 不变：`com.sagframe:sagacity-sqltoy`（及 spring / spring-starter / solon-plugin），仅版本号升级为 6.0.20；Quarkus 用户另加 `sagacity-sqltoy-quarkus:1.0.4`（扩展独立版本线） |
 | 配置参数 | `spring.sqltoy.*` 在 6.0.2 的 58 个参数基础上新增 2 个：`realDialectFirst`（6.0.3 新增）、`ddlLowerOrUpper`（6.0.3 起暴露为 starter 属性），其余参数无增减（后续版本新增参数见下文各版本章节，均为可选项），存量配置无需调整 |
 
 ## 二、API 变更（需要改代码）
@@ -554,6 +554,8 @@ spring.sqltoy.sqlInjectionRegexes[0]=^(SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CR
 
 排除 `@if/@elseif/@else`、`@loop`（含 `@secure-loop`/`@loop-full`）、`#[… is :param]`；既无 `#[` 又无 `@blank(:name)` 的静态 SQL 不缓存。上限 2048 条、有界淘汰；`destroy()` 清空；参数全部剔除时保持 `Object[0]` 形态。需要关闭用 `ProcessSqlStructureCache.setEnabled(false)`（JVM 级 API，无配置项）。`@include` 在 `processSql` 之前展开，展开文本天然进入键。
 
+> 6.0.20 起两处完善：含 `:ids[0]` 等下标命名参数的 SQL 整句不入缓存（防 presence 签名相同而结构不同）；`destroy()` 不再清空 JVM 级共享缓存（条目与 context 无关，多上下文互不波及），见第二十一节。
+
 **2. 修复 6.0.8 引入的注释剔除缺陷（正确性）**
 
 6.0.8 的逐字符 `clearMark` 按首个 `]` 结束 `#[...]` 段：`@loop(:ids, " find_in_set(':ids[i]', ...) ")` 内的 `[:ids[i]]` 使段提前收尾，随后 `':ids[i]'` 的闭合引号被误判为字符串起点，段后与 ORDER BY 尾部的 `--`、`/* */` 注释不再剔除；尾部行注释还会吞掉分页追加的 `limit`/`top`。修复：`#[...]` 段按 `[`/`]` 成对定位（非 `#[` 的 `[...]` 保持 SQL Server 方括号语义）；段内递归剔除注释（深度上限 64）；未闭合标记降级为普通字符以保证其后注释仍被剔除；`sqlTailSeparator`/`markOriginalSql` 对尾部行注释补换行；自定义 `count-sql` 在挂载前按方言 clearMark 一次。
@@ -568,9 +570,54 @@ spring.sqltoy.sqlInjectionRegexes[0]=^(SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CR
 
 独立版本线，依赖 core 6.0.18，基线 Quarkus 4.0.1 / Java 21+；Quarkus 3.x LTS 未适配。
 
-## 二十一、升级步骤建议
+## 二十一、6.0.19 / 6.0.20 合并更新说明
 
-1. 依赖版本号统一升级为 6.0.18（starter / spring / solon-plugin 与 core 同版本）；使用 Quarkus 时引入 `sagacity-sqltoy-quarkus:1.0.2`（扩展独立版本线，要求 Java 21）；
+> 6.0.19（Quarkus 扩展 1.0.3）于 2026-12-14 发布，6.0.20（扩展 1.0.4）为随后发布，两版合并说明。**建议直接升级到 6.0.20**。逐条明细见[合并发布公告](https://github.com/sagframe/sagacity-sqltoy/blob/6.0/announce-6.0.19-6.0.20.md)。
+
+**1. 新增能力与性能**
+
+- **日期函数参数定型**：适配器边界 `cast(? as timestamp)` + PG 系值敏感阶段按实参运行期类型补型，覆盖 `year/month/day/hour/minute/second/week/weekday/dayofweek`、`last_day/add_months/date_add/date_sub/dateadd`、`trunc/date_trunc`、`extract/date_part` 等；方言覆盖 PG/PG14、Kingbase（类 PG 模式）、openGauss、GaussDB/MogDB/Vastbase/StarDB/Oscar/HighGo、DB2、DM、MySQL、SQL Server、H2；支持 LocalDate/LocalDateTime/Timestamp/ISO 字符串/OffsetDateTime 绑定与字面量定型；时间分量（`hour(:d)`、`extract(hour from :d)`、`date_trunc('hour',:d)` 等）参数化修复；PG interval 实参不误 cast；二次解析幂等。PG 18/openGauss/HighGo/Vastbase 四库 × 134 项真库矩阵全过；
+- **自定义 count 统一走方言函数适配**：XML `<count-sql>` / `QueryExecutor.countSql()` 与主查询同口径做注释清理 + 函数转换；count 保留展开源码，跨方言（realDialectFirst/CrossDbAdapter）从源码重解析；`@include` count 同修；位置参数 count 先按源码编号再适配，与主查询参数次序一致（修复 2 参 `datediff` 等换序函数致 count 静默错值）；分页 count 缓存键改类型+长度前缀编码，调用级 count 纳入优化键并 clone 隔离；
+- **方言缓存隔离与源码保留**：代码 SQL 缓存键含方言/sqlType/空白策略/全文，`sourceSql`/`sourceCountSql` 保留，跨方言复用不再错配；
+- **函数扫描器守卫**：`schema.func(` 限定名与 `insert into concat(`/CTE 定义名不再误改写；
+- **DM `unix_timestamp` / SQL Server `from_unixtime` epoch 改造**：DM8 无原生函数，适配器实现（列内联支持 GROUP BY、NULL 安全 nvl+case、2040/负值/时区自适应）；SQL Server 2040 溢出修复（非 `?` 内联拆天，含 `?` 用 sqltoy_args 单次求值）；
+- **FindInSet 列表参数改造**：投影返回序号、条件返回布尔；Oracle/DB2/Kingbase 列表 `?` 适配；
+- **union-all-count 分支精确判定**：含 GROUP BY/HAVING/聚合/DISTINCT/LIMIT 的分支不再截 from 求和（静默错总数），回退整体包裹计数；
+- **Oracle 原生 identity（12c+）**：`strategy="identity"` 且主键 `defaultValue` 留空 → insert 省略主键列、库自增 + 列提示回取（修复 ORA-01400）；`defaultValue` 填序列表达式继续旧 sequence 模拟；Oracle11/DM/OceanBase 不变；
+- **SpringRedisIdGenerator 热路径**：initialize 一次性构建计数模板（兼容存量 `SQLTOY_GL_ID:` key），generateId 直接 INCR，省去每次 new RedisAtomicLong 与 setIfAbsent 额外往返；
+- **processSql 结构缓存完善**（6.0.18 引入）：`:ids[0]` 下标参数 SQL 不入缓存；`destroy()` 不再清空共享缓存；
+- **租户拦截器顶层化**：maskTopLevel 顶层掩码修复 select 列表子查询致主表失去租户过滤（安全级）；顶层 OR 整体括号；Oracle11 分页租户条件注入原查询层；
+- **其它**：`@fast` 分页尾部位置参数并入 paramsName；sqlTailSeparator 补换行扩展（mysql `\'`/PG dollar/Oracle q-quote）；级联删除子表 EXISTS 授权；缓存检测失败不推进游标；FIFOMap putAll/containsKey 同步；DB2 GSE 版本感知回落；倒排索引构建锁内快照；多级翻译 NULL 短路；`clear(cacheName,null)` 清 grouped 全部类型、`removeCache` 清动态缓存。
+
+**2. 行为变更（升级需注意）**
+
+1. **SQL Server 支持下限 2016+**：`datediff`/`timestampdiff` 秒/毫秒差与 `unix_timestamp` 用 `DATEDIFF_BIG`，结果 Integer → **Long**（检查强转）；2012/2014 须先升级数据库；
+2. **XML `<count-sql>` 与 `QueryExecutor.countSql()` 并存抛 `DataAccessException`**（原为覆盖）；二选一，或 `page.setSkipQueryCount`；
+3. **命名主查询 + 位置 count 混用不支持**（报 Parameter #1 not set 属预期）；count 与主查询参数同风格同序；
+4. **租户 SQL 含 UNION/INTERSECT/EXCEPT/MINUS 改 fail-closed 抛异常**（原只过滤第一支，跨租户泄漏风险）；须显式写租户条件或拆分查询；
+5. **cache-arg 无效 alias 响亮抛错**：别名按 **SQL 自身声明的参数**校验（解析期并入全参名的别名不再让校验恒真）；无效 alias + tighten + 含 null 参数不再静默放宽查询；
+6. **日期函数前置处理契约**：Oracle/DM String 日期参数、DB2 三参负起点 substr、ClickHouse 裸字符串日期实参、PG 含参复合表达式不做框架侧自动兼容——传 Date/Timestamp 或 SQL 显式 to_date/cast；
+7. **Kingbase/OceanBase 方言路由**：Kingbase 当 PostgreSQL 处理（`dialect=kingbase`），MySQL/Oracle 兼容模式须配 `dialect=mysql/oracle`；OceanBase 同理；目标库兼容差异不为此改框架；
+8. **函数保守透传**：DateDiff 位置参数无法保序时输出原函数（命名参数正常转换）；SQL Server decode 聚合位置参数 IGNORE 透传、多字段 IN 关闭改 OR 回退；Instr 四参 occurrence MySQL 系透传、Oracle 系派生列带入；
+9. **缓存 API 契约**：`getCacheData` 返回 live map **只读**（严禁原地修改，框架不为遍历做额外保护）；`putCacheData` 静态整份替换、**动态 putAll 合并**（语义保留不变）；
+10. **Oracle identity explicit id 不再人工赋值**（与 PostgreSQL identity 口径一致）；
+11. **JDK 23+ 构建**需注解处理开关（core pom 已内置 `<proc>full</proc>`，源码构建用 `-Dmaven.compiler.proc=full`）。
+
+**3. 依赖升级**
+
+mongo 驱动 **5.17.0**（全模块；starter/quarkus 增加 driver-core/bson/bson-record-codec 同版本对齐，防 BOM 混版 NoClassDefFoundError）、elasticsearch-rest5-client **9.6.0**、httpclient5 **5.6.6**、jackson2 **2.23.1** / jackson3 **3.3.1**、sqlite-jdbc 3.55.0.0（test）；Quarkus 扩展基线 **4.0.2**（Java 21+ 不变）；spring-boot 4.2.0 / solon 4.2.0 不变；vastbase-jdbc 保持 2.16.1v（上游 shaded postgresql 类集冲突）。
+
+**4. Quarkus 扩展 1.0.3 / 1.0.4**
+
+1.0.3：`SqlToyLifecycleObserver` StartupEvent 兜底 open + producer/观察者一轮生命周期只 open 一次（修复自定义 SqlToyContext bean 与 dev-mode 重启后资源被误关）。1.0.4：基线 4.0.2、mongo 四件套对齐、依赖 core 6.0.20。勘误：ServiceRegistrar 迁移实际随 **1.0.2** 发布（6.0.16/6.0.17 公告中"1.0.1"表述有误）；`@DefaultBean` → `@Reserve` 迁移仍待基线制品提供后跟进。
+
+**5. 主要修复（不需改代码）**
+
+Instr 位置参数保序（`charindex/position/locate(?,?)` 静默错绑修复，17 库真库验证）；DateAdd DM 时分秒小数除法（`2/24=0` 修复）；OpenGauss A 兼容模式 datediff 自然日差；ClickHouse DateDiff 完整单位口径 + 裸 current_date→today()；concat_ws 命名 NULL 分隔符守卫（Oracle/DB2/DM/HANA）与 DB2 三参判空 -418 修复；函数幂等收口（CurrentDate TRUNC 不嵌套、SubStr DB2 守卫不重包、Extract CAST 判重）；翻译空值防护（多级翻译 NULL 短路、动态批量取数 null、warn 含 null value）；倒排 orderOf==null 回退 live 扫描；分页 count 缓存键编码；REST 检测解析失败传播；Locale.ROOT / FileUtil URI 回退解码 / Blob 流释放。
+
+## 二十二、升级步骤建议
+
+1. 依赖版本号统一升级为 6.0.20（starter / spring / solon-plugin 与 core 同版本）；使用 Quarkus 时引入 `sagacity-sqltoy-quarkus:1.0.4`（扩展独立版本线，要求 Java 21）；
 2. 全局搜索 `parallQuery` / `ParallQuery`，改为 `parallelQuery` / `ParallelQuery`（IDE 重命名即可）；
 3. 如有自定义 `DataSourceCallbackHandler` 实现，把 `doConnection` 签名调整为 `DBProfile` 参数；
 4. 如引用了上表所列框架内部工具类，按新包位置调整 import；

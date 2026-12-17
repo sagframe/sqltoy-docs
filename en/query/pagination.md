@@ -155,6 +155,8 @@ page.setSkipQueryCount(true);   // do not query the total record count
 Page result = lightDao.findPage(page, "sqltoy_staff_find", paramsMap, StaffInfo.class);
 ```
 
+> **Coexistence rule since 6.0.19**: when XML already defines `<count-sql>`, passing a call-level `QueryExecutor.countSql(...)` throws `DataAccessException` (previously a silent override) — pick one, or use `page.setSkipQueryCount` to skip the count. Within one SQL definition the main query and count-sql must not mix named/positional parameter styles; a positional count's `?` must correspond one-to-one with the main query in source order (subsets/reordering unsupported). Custom counts go through the same dialect function adaptation as the main query; `@include` counts keep their expanded source and re-parse per query dialect.
+
 ---
 
 > For pagination-related source code, refer to `org.sagacity.sqltoy.dialect.PageOptimizeUtils` (the count optimization and fast pagination engine) and the `Dialect` implementations of the individual databases.

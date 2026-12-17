@@ -151,6 +151,8 @@ List result = lightDao.findEntity(DeviceOrderVO.class, EntityQuery.create()
 
 > **缓存反向匹配（cache-arg）** 是 sqltoy 的特色能力，详见[缓存翻译使用](/quickstart/translates.md)与[超大规模主数据缓存](/translate/sqltoy_FIFO_translate.md)。
 
+> **alias 校验（6.0.20 起）**：`alias-name` 必须是**本 SQL 自身声明的参数**（如 `#[and STAFF_ID in (:staffIds)]` 中的 `:staffIds`），匹配结果写入该别名位；别名不在 SQL 声明参数中属配置错误，响亮抛 `CacheArgFailFastException`（此前解析期别名并入全参名使校验恒真，拼写错误会静默放宽查询）。无效 alias + `tighten` + 参数含 null 元素的组合同样响亮失败，不再静默保留原参数。
+
 ### 4.5 参数形态完整示例
 
 一个 `<sql>` 浓缩 sqltoy 支持的全部参数形态（单值、集合展开、数组下标区间、元组多参数、层级嵌套、括号组），配合 filters 前置规整，构成"**查询条件与具体 SQL 分离**"的典型业务形态：

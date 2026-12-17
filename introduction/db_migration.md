@@ -5,18 +5,24 @@
 ## 一、评估先行：摸清适配面
 
 1. **SQL 来源分类**：对象操作（save/update/delete/load/updateFetch 等）的分页、锁、merge、主键回填由框架按方言生成，**无需改造**；真正需要评估的是自定义 sql（xml 配置、`@Sql` 注解、代码 sql 三种形态，见[动态 SQL 编写规范](/query/dynamic_sql.md)）；
-2. **确认目标库覆盖**：方言清单见[支持的数据库](/introduction/db_list.md)；未单独列出方言的国产库（尤其 PostgreSQL 系衍生库）先以 `dialect` / `dialectMap` 别名到最接近的方言上线：
+2. **确认目标库覆盖**：方言清单见[支持的数据库](/introduction/db_list.md)。**Kingbase 已原生支持，按 PostgreSQL 处理**（`dialect=kingbase`）；Kingbase 以 MySQL/Oracle 兼容模式运行时须显式配置对应方言（OceanBase 同理），`dialect=mysql` 即输出 MySQL 方言 SQL，目标库自身的兼容缺口不为此改框架：
 
 ```properties
-spring.sqltoy.dialectMap.kingbase=mysql
+# Kingbase 类 PG 模式（默认形态）
+spring.sqltoy.dialect=kingbase
+# Kingbase MySQL / Oracle 兼容模式：按实际兼容形态二选一
+# spring.sqltoy.dialect=mysql
+# spring.sqltoy.dialect=oracle
 ```
+
+其余未单独列出方言的库（尤其 PostgreSQL 系衍生库）先以 `dialectMap` 别名到最接近的方言上线（如 PG 衍生库映射到 `opengauss` / `postgresql`）；
 
 3. **主键策略评估**：`identity`/`sequence` 在各库存在方言与大小写差异，换库迁移建议改用程序化主键（22 位/26 位/雪花/UUID）从源头消除，见[主键策略](/primarykey/sqltoy_primarykey.md)；存量 sequence 表可继续使用，框架按方言处理回填。
 
 ## 二、配置层：开启跨库适配能力
 
 ```properties
-# 跨库函数自动适配（内置 28 个函数）
+# 跨库函数自动适配（内置 33 个函数类）
 spring.sqltoy.functionConverts=default
 # 项目中使用到的保留字，对象操作与跨库 SQL 自动适配
 spring.sqltoy.reservedWords=maxvalue,minvalue

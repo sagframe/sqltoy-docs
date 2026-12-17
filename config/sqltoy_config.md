@@ -86,6 +86,7 @@ spring.sqltoy.defaultDataSource=crmDataSource
 #spring.sqltoy.dialectConfig.xxx=yyy
 # 不同数据库方言的映射(Map)，如把未内置的库按某方言处理：OSCAR-->oracle
 #spring.sqltoy.dialectMap.OSCAR=oracle
+# Kingbase 已原生支持（按 PostgreSQL 处理）：dialect=kingbase；MySQL/Oracle 兼容模式须显式配 dialect=mysql/oracle（OceanBase 同理）
 # 切库部署(6.0.15+)：忽略实体上配置的 schema(@Entity(schema=..) 与 tableName="schema.table" 隐含前缀)，
 # 统一依赖连接默认 schema；解析期生效，autoDDL 存在性检查、外键排序自动回退连接当前 schema。
 # 详见「换库迁移适配指引」

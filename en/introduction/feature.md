@@ -51,7 +51,7 @@ SqlToy starts from an intuitive dynamic-SQL authoring model, combining JPA-style
 | Feature | Description | Details |
 | --- | --- | --- |
 | 25 dialects | MySQL, Oracle, PostgreSQL, SQL Server, DB2, SAP HANA, DM, Kingbase, HighGo, OceanBase, TiDB, ClickHouse, Doris, StarRocks, TDengine, etc. | [Supported Databases](/en/introduction/db_list.md) |
-| Function replacement | `functionConverts=default` adapts nvl/concat/to_char/datediff/uuid/date_add and 28 functions per database; custom extensions supported | [Dialects & Functions](/en/dialect/sqltoy_function.md) |
+| Function replacement | `functionConverts=default` adapts nvl/concat/to_char/datediff/uuid/date_add and 33 function classes per database; custom extensions supported | [Dialects & Functions](/en/dialect/sqltoy_function.md) |
 | Dialect sqlId | `sqlId_dialect` / `dialect_sqlId` naming lets the framework pick database-specific SQL automatically | [Dialects & Functions](/en/dialect/sqltoy_function.md) |
 | Multi-DB verification | redoDataSources replays any query against other databases — a productization testing booster | [Multi-DB Verify](/en/dialect/multi_db_verify.md) |
 | Reserved words | Declare reservedWords once; object operations and cross-DB SQL are adapted automatically | [Dialects & Functions](/en/dialect/sqltoy_function.md) |

@@ -51,7 +51,7 @@ sqltoy 以直观的动态 sql 编写模式为起点，融合 JPA 对象化操作
 | 特性 | 说明 | 详见 |
 | --- | --- | --- |
 | 25 种方言 | MySQL、Oracle、PostgreSQL、SQL Server、DB2、SAP HANA、达梦、金仓、瀚高、OceanBase、TiDB、ClickHouse、Doris、StarRocks、TDengine 等 | [支持的数据库](/introduction/db_list.md) |
-| 函数自动替换 | `functionConverts=default` 开启，nvl/concat/to_char/datediff/uuid/date_add 等 28 个函数按数据库自动适配，支持自定义扩展 | [方言与函数](/dialect/sqltoy_function.md) |
+| 函数自动替换 | `functionConverts=default` 开启，nvl/concat/to_char/datediff/uuid/date_add 等 33 个函数类按数据库自动适配，支持自定义扩展 | [方言与函数](/dialect/sqltoy_function.md) |
 | 多方言 sqlId | `sqlId_dialect` / `dialect_sqlId` 命名，框架按当前库自动匹配专属 SQL | [方言与函数](/dialect/sqltoy_function.md) |
 | 多库适配验证 | redoDataSources 让任意查询在其他库重放执行，便于开展跨库回归测试 | [多库适配验证](/dialect/multi_db_verify.md) |
 | 保留字兼容 | reservedWords 声明后对象操作与跨库 SQL 自动适配 | [方言与函数](/dialect/sqltoy_function.md) |
