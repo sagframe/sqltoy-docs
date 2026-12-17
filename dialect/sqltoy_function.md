@@ -205,6 +205,8 @@ public class Trim extends IFunction {
 
 > 共 33 个实现类、45+ 个可识别的源函数名。在 SQL 里写哪个名字都行——框架按上述映射表归一到对应实现类，再按目标方言改写。你不需要为了适配去改 SQL 里的函数名，写你最熟的那个数据库的写法即可。
 
+> **SQL Server 版本口径（6.0.19 起）**：sqltoy 支持 SQL Server **2016+**；`datediff`/`timestampdiff` 秒/毫秒差与 `unix_timestamp` 使用 `DATEDIFF_BIG`，结果为 **Long**（原 Integer，检查强转）。日期函数参数定型覆盖 PG 家族（含 openGauss/GaussDB/Vastbase/HighGo/Kingbase）/DB2/DM：LocalDate/Timestamp/ISO 字符串绑定自动 cast；**Oracle/DM 的 String 日期参数、DB2 三参负起点 substr、ClickHouse 裸字符串日期实参不做自动兼容**——传 Date/Timestamp 或 SQL 显式 to_date/cast。DM `unix_timestamp` 为适配器实现（NULL 安全、GROUP BY 可用）；SQL Server `from_unixtime` 2040 溢出已修。
+
 ### 1.3 函数适配体系大扩充（6.0.10）
 
 **新增函数类（5 个，均默认注册进 `default`，内置类 28 → 33 个）：**
@@ -446,7 +448,7 @@ spring.sqltoy.redoDataSources[0]=pgdb
 
 ## 5. 常见问题
 * 1) 为什么我的kingbase、polardb、oceanbase这些数据库使用mysql或postgresql数据库模式，还有大量错误？
-解答: 因为sqltoy获取数据库方言是通过jdbc connection获取当前productName来判断数据库类型，并不能完全准确获取数据库的方言模式，所以要通过2种方式之一来解决
+解答: 因为sqltoy获取数据库方言是通过jdbc connection获取当前productName来判断数据库类型，并不能完全准确获取数据库的方言模式，所以要通过2种方式之一来解决。**新路由约定**：Kingbase 已原生支持、按 PostgreSQL 处理（`dialect=kingbase`），不要再把它 alias 到 mysql；只有当库确实运行在 MySQL/Oracle 兼容模式时，才显式配置 `dialect=mysql`/`dialect=oracle`（OceanBase 同理）。
 ### 方式一: 单一数据库场景下直接设置当前数据库方言
 
 ```properties
@@ -457,7 +459,11 @@ spring.sqltoy.dialect=mysql
 * spring.sqltoy.dialectMap 是Map<String,String>类型,当前dialect可用SELECT version()或类似语句查询(具体是什么问AI)
 
 ```properties
-spring.sqltoy.dialectMap.kingbase=mysql
+# Kingbase 已原生支持、按 PostgreSQL 处理，无需再 alias 到 mysql
+spring.sqltoy.dialect=kingbase
+# 仅当库运行在 MySQL/Oracle 兼容模式时显式二选一（OceanBase 同理）：
+# spring.sqltoy.dialect=mysql
+# spring.sqltoy.dialect=oracle
 ```
 
 * dialectMap 映射原理，帮助你设置正确的Map key,key indexOf productName

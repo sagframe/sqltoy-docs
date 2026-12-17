@@ -205,6 +205,8 @@ public class Trim extends IFunction {
 
 > 33 implementation classes covering 45+ recognizable source function names. Write whichever name feels natural in your SQL — the framework normalizes it to the implementation class and rewrites it for the target dialect. You do not need to rewrite your SQL to a specific database's function names.
 
+> **SQL Server version policy (since 6.0.19)**: sqltoy supports SQL Server **2016+**; `datediff`/`timestampdiff` second/millisecond differences and `unix_timestamp` use `DATEDIFF_BIG`, returning **Long** (previously Integer — check casts). Date-function parameter typing covers the PG family (incl. openGauss/GaussDB/Vastbase/HighGo/Kingbase), DB2 and DM: LocalDate/Timestamp/ISO-string bindings are cast automatically; **Oracle/DM String date parameters, DB2 three-argument negative-start substr and ClickHouse bare-string date arguments are NOT auto-adapted** — pass Date/Timestamp or use explicit to_date/cast in SQL. DM `unix_timestamp` is an adapter implementation (NULL-safe, GROUP BY usable); the SQL Server `from_unixtime` year-2040 overflow is fixed.
+
 ### 1.3 Function Adaptation Greatly Expanded (6.0.10)
 
 **New function classes (5, all registered into `default`; built-in classes 28 → 33):**
@@ -448,7 +450,7 @@ spring.sqltoy.redoDataSources[0]=pgdb
 
 ## 5. FAQ
 * 1) Why do my kingbase, polardb, oceanbase and similar databases still produce lots of errors when using the mysql or postgresql database mode?
-Answer: because sqltoy determines the database type from the productName obtained through the JDBC connection, it cannot always accurately determine the database's dialect mode. Therefore, resolve this with one of the following two approaches
+Answer: because sqltoy determines the database type from the productName obtained through the JDBC connection, it cannot always accurately determine the database's dialect mode. Therefore, resolve this with one of the following two approaches. **New routing convention**: Kingbase is now natively supported and treated as PostgreSQL (`dialect=kingbase`) — do not alias it to mysql anymore; only when the database actually runs in MySQL/Oracle compatibility mode should you explicitly configure `dialect=mysql`/`dialect=oracle` (same for OceanBase).
 ### Option 1: In a single-database scenario, set the current database dialect directly
 
 ```properties
@@ -459,7 +461,11 @@ spring.sqltoy.dialect=mysql
 * spring.sqltoy.dialectMap is of type Map<String,String>; the current dialect can be queried with SELECT version() or a similar statement (ask AI for the exact statement)
 
 ```properties
-spring.sqltoy.dialectMap.kingbase=mysql
+# Kingbase is natively supported and treated as PostgreSQL; no need to alias it to mysql
+spring.sqltoy.dialect=kingbase
+# Only when the database runs in MySQL/Oracle compatibility mode, pick one explicitly (same for OceanBase):
+# spring.sqltoy.dialect=mysql
+# spring.sqltoy.dialect=oracle
 ```
 
 * How the dialectMap mapping works, to help you set correct Map keys: the key is matched via indexOf against the productName
