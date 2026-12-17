@@ -136,6 +136,8 @@ public class SqlToyUnifyFieldsHandler implements IUnifyFieldsHandler {
 - 需要追加非等值条件（机构路径 `like`、数据权限范围、`exists` 子查询等）；
 - 一个 sql 里涉及多张表、租户字段需要带表别名。
 
+> **6.0.19/6.0.20 收口**：①租户过滤适用的 SQL 含 `UNION/INTERSECT/EXCEPT/MINUS` 时**直接抛异常（fail-closed）**，不再只过滤第一个分支（跨租户泄漏风险）——请显式写租户条件或拆分查询；②顶层掩码 `maskTopLevel`：where/group by/order by/分页尾缀定位与"已有租户条件"判断只在顶层进行，select 列表子查询含租户列不再使主表失去过滤；③派生表/CTE 主数据源按顶层定位注入，内层完全无 where/group/order/分页尾缀时仍拼外层（投影须含租户列），标准实体 API 不受影响。自定义拦截器拼接 SQL 时请同样只在顶层定位，naive 拼接在 union/子查询下不安全。
+
 **第一步：注册自己的拦截器（数组，按顺序执行）**
 
 ```yaml

@@ -137,6 +137,8 @@ These cases therefore get **no** automatic tenant condition and must be handled 
 - non-equality conditions (org-path `like`, data-scope ranges, `exists` sub-queries);
 - SQL over several tables, where the tenant column needs a table alias.
 
+> **Hardening in 6.0.19/6.0.20**: (1) tenant-filtered SQL containing `UNION/INTERSECT/EXCEPT/MINUS` now **throws (fail-closed)** instead of filtering only the first branch (cross-tenant leak risk) — write tenant conditions explicitly or split the query; (2) the `maskTopLevel` top-level mask: where/group by/order by/pagination-tail location and the 'already has a tenant condition' check consider the top level only, so a tenant column inside a select-list subquery no longer strips the main table's filter; (3) derived-table/CTE main sources are located at the top level; with no inner where/group/order/pagination tail the condition is still appended outermost (the projection must include the tenant column); standard entity APIs are unaffected. Custom interceptors should likewise locate at the top level — naive concatenation is unsafe under unions/subqueries.
+
 **Step 1: register your own interceptor (array, executed in order)**
 
 ```yaml
