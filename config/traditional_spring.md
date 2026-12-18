@@ -7,7 +7,7 @@
 <dependency>
 	<groupId>com.sagframe</groupId>
 	<artifactId>sagacity-sqltoy-spring</artifactId>
-	<!-- JDK8 请使用 5.6.100.jre8（core 与 6.0.14 全量同步，同样支持 quickvo-maven-plugin 插件） -->
+	<!-- JDK8 请使用 5.6.101.jre8（core 与 6.0.20 全量同步，同样支持 quickvo-maven-plugin 插件） -->
 	<version>6.0.20</version>
 </dependency>
 ```

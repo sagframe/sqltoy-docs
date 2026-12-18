@@ -115,7 +115,7 @@ spring:
 <dependency>
 	<groupId>com.sagframe</groupId>
 	<artifactId>sagacity-sqltoy-spring-starter</artifactId>
-	<!-- For JDK 8 use 5.6.100.jre8 (core synced with 6.0.14) -->
+	<!-- For JDK 8 use 5.6.101.jre8 (core synced with 6.0.20) -->
 	<version>6.0.20</version>
 </dependency>
 <!-- Cache translate (see the Cache Translate tutorial) needs a cache implementation;
@@ -132,7 +132,7 @@ spring:
 <dependency>
 	<groupId>com.sagframe</groupId>
 	<artifactId>sagacity-sqltoy-solon-plugin</artifactId>
-	<!-- For JDK 8 use 5.6.100.jre8 (core synced with 6.0.14) -->
+	<!-- For JDK 8 use 5.6.101.jre8 (core synced with 6.0.20) -->
 	<version>6.0.20</version>
 </dependency>
 ```
