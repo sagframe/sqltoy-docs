@@ -8,12 +8,12 @@ Since 6.0.16, `sagacity-sqltoy-quarkus` is a proper Quarkus extension (runtime +
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-quarkus</artifactId>
-    <!-- the extension has its own version line (first 1.0.0, current 1.0.4); it does not follow the core version -->
-    <version>1.0.4</version>
+    <!-- the extension has its own version line (first 1.0.0, current 1.0.5); it does not follow the core version -->
+    <version>1.0.5</version>
 </dependency>
 ```
 
-Requirements: **Quarkus 4.0.2 / Java 21+**, a JDBC datasource extension (e.g. `quarkus-jdbc-h2`). Optional: `lettuce-core` (distributed ID), `caffeine` (translate cache), `mongodb-driver-sync` or `io.quarkus:quarkus-mongodb-client` (Mongo queries), `co.elastic.clients:elasticsearch-rest5-client` (Elasticsearch queries — core routes all elastic queries through Rest5Client).
+Requirements: **Quarkus 4.0.2.1 / Java 21+**, a JDBC datasource extension (e.g. `quarkus-jdbc-h2`). Optional: `lettuce-core` (distributed ID), `caffeine` (translate cache), `mongodb-driver-sync` or `io.quarkus:quarkus-mongodb-client` (Mongo queries), `co.elastic.clients:elasticsearch-rest5-client` (Elasticsearch queries — core routes all elastic queries through Rest5Client).
 
 ## Zero-Config Entity Discovery
 

@@ -1,9 +1,10 @@
 # 版本更新日志（6.0 线）
 
-6.0 线从 JDK 17 起（JDK 8 项目请留在 `5.6.101.jre8`）。本页是**索引**：每个版本的完整变更说明、注意事项与升级动作都在[6.0 升级指南](/introduction/upgrade_6.0.md)对应章节。
+6.0 线从 JDK 17 起（JDK 8 项目请留在 `5.6.102.jre8`）。本页是**索引**：每个版本的完整变更说明、注意事项与升级动作都在[6.0 升级指南](/introduction/upgrade_6.0.md)对应章节。
 
 | 版本 | 要点 | 详见 |
 | --- | --- | --- |
+| **6.0.21** | **updateByQuery 直接 set 字段 JDBC 类型错位修复**（恢复按目标字段类型传 paramsTypes，Oracle 11g CLOB ORA-01461 消除）；**ConcatWs 位置占位符守卫**（`?` 被复制导致绑定错位消除）；日期转换器重复 CAST 收敛（isTopLevelCastTo）；**新增 Apache IoTDB 2.0 表模型方言**；**行为变更**：ClickHouse 主键为空保存拒绝、TDengine 空主键（主时间戳）自动填充当前时间、core 日志/异常消息中译英（约 60 条）；依赖升级（httpclient5 5.7、HANA ngdbc 2.31.8、sqlite 3.55.0.0，starter 基于 spring-boot 4.2.1）；Quarkus 扩展 **1.0.5**（基线 4.0.2.1） | [二十二、6.0.21](/introduction/upgrade_6.0.md) · [changelog（源码）](https://github.com/sagframe/sagacity-sqltoy/blob/6.0/trunk/sqltoy-orm-core/changelog.md) |
 | **6.0.20** | **日期函数参数定型扩至 PG 衍生族**（GaussDB/MogDB/Vastbase/StarDB/Oscar/HighGo）与时间分量参数化；**Oracle 原生 identity（12c+）主键回取**；**Instr 位置参数保序**（静默错绑修复）、DM dateadd 小数除法、union-all-count 分支精确判定；**SpringRedisIdGenerator 热路径优化**；processSql 结构缓存完善（`:ids[0]` 排除、destroy 不清共享缓存）；**行为变更**：SQL Server 下限 **2016+**（秒/毫秒差返回 Long）、租户 UNION/INTERSECT/EXCEPT/MINUS **fail-closed 抛异常**、cache-arg 无效 alias 响亮报错、Oracle/DM String 日期参数前置处理契约；Quarkus 扩展 **1.0.4**（基线 4.0.2、mongo 5.17.0 四件套对齐）；依赖升级（mongo 5.17.0、ES rest5 9.6.0、httpclient5 5.6.6、jackson 2.23.1/3.3.1） | [二十一、6.0.19/6.0.20](/introduction/upgrade_6.0.md) · [发布公告](https://github.com/sagframe/sagacity-sqltoy/blob/6.0/announce-6.0.19-6.0.20.md) |
 | **6.0.19** | **自定义 count 统一走方言函数适配**（含 `@include` count、位置参数次序统一、count 缓存键编码）；**方言缓存隔离与源码保留**；函数扫描器守卫；**日期函数参数定型**（PG 家族/DB2/DM 首波，真库矩阵）；**DM unix_timestamp NULL 安全 / SQLServer from_unixtime 2040 溢出修复**；FindInSet 列表参数改造；**租户拦截器顶层掩码**（子查询绕过修复，安全级）；级联删除 EXISTS 授权；FIFOMap putAll/containsKey 同步；DB2 GSE 版本回落；**行为变更**：XML count-sql 与 QueryExecutor.countSql 并存抛异常、命名主查询+位置 count 不支持、DateDiff 位置参数保守透传、SQLServer 多字段 IN 关闭、Kingbase 当 PG 处理（兼容模式配对应 dialect）、getCacheData 只读契约；Quarkus 扩展 **1.0.3**（生命周期 open-once 收口） | [二十一、6.0.19/6.0.20](/introduction/upgrade_6.0.md) · [发布公告](https://github.com/sagframe/sagacity-sqltoy/blob/6.0/announce-6.0.19-6.0.20.md) |
 | **6.0.18** | **processSql 结构段缓存**（默认开启，键含展开后 SQL、参数存在性签名、方言与反斜杠约定；命中后按活值重绑，`@if/@loop/is` 不入缓存）；**修复 6.0.8 引入的注释剔除缺陷**（`#[...]` 段内 `@loop` 的 `[:ids[i]]` 使段提前收尾，段后与尾部注释残留、尾部 `--` 吞掉 limit）；**@include 按查询方言重新展开**（include 目标存在方言变体时不再回写父 key 固化首个方言）；Quarkus 扩展 1.0.2（依赖 core 6.0.18）；无 API/破坏性变更 | [二十、6.0.18](/introduction/upgrade_6.0.md) · [发布公告](https://github.com/sagframe/sagacity-sqltoy/blob/6.0/announce-6.0.18.md) |
@@ -23,7 +24,7 @@
 | **6.0.4** | 缓存翻译 rest 模式认证增强（basic/jwt，支持 token-url 登录、本地自签、静态 token）；函数适配完善（`nvl2`、负起点 `substr`、`curdate` 等）；修复 SubStr 负起点与 HH 时间 token 的静默错值 | [六、6.0.4](/introduction/upgrade_6.0.md) |
 | **6.0.3** | `<sql dialect="xxx">` 元素属性；`spring.sqltoy.realDialectFirst`；POJO 生成 DDL 增强（`@Partition`/`@PartitionDef`/`@MppTable`、Doris/StarRocks/ClickHouse/DB2/HANA/SQLite 专用生成器、`@Foreign` 参照动作）；分库分表并行执行修复 | [五、6.0.3](/introduction/upgrade_6.0.md) · [POJO 生成 DDL](/primarykey/sqltoy_ddl.md) |
 | **6.0.0** | JDK 17+；API 更名 `parallQuery`→`parallelQuery`（`ParallelQuery`）、`doConnection(conn, DBProfile)`；包结构调整（`PageOptimizeUtils`/`ParallelUtils`/`TranslateUtils` 等迁移）；新增 SAP HANA 方言 | [二、API 变更](/introduction/upgrade_6.0.md) · [三、包结构调整](/introduction/upgrade_6.0.md) |
-| 5.6.101.jre8 | JDK 8 线当前版本：core 与 6.0.20 全量同步（含 6.0 的 API/包变更，仍支持 quickvo-maven-plugin） | [环境要求](/introduction/upgrade_6.0.md) |
+| 5.6.102.jre8 | JDK 8 线当前版本：core 与 6.0.20 全量同步 + 6.0.21 关键缺陷同步（含 6.0 的 API/包变更，仍支持 quickvo-maven-plugin） | [环境要求](/introduction/upgrade_6.0.md) |
 
 ## 怎么看某个版本改了什么
 
@@ -36,7 +37,7 @@
 | 场景 | 建议 |
 | --- | --- |
 | 新项目 | 直接用最新 6.0.x |
-| 存量 5.6.x（JDK 8） | 保持 `5.6.101.jre8`，不要为了升级而升级 JDK |
+| 存量 5.6.x（JDK 8） | 保持 `5.6.102.jre8`，不要为了升级而升级 JDK |
 | 存量 5.6.x（JDK 17） | 按[升级指南](/introduction/upgrade_6.0.md)各节顺序评估，重点看 6.0.0 的 API/包变更 |
 | 使用 sqltoy-plus | 升到 6.0.8，按[升级指南第十节第 2 条](/introduction/upgrade_6.0.md)迁移到内置 lambda |
 | 要构建 native 镜像 | 6.0.8+，且 GraalVM 25+ |

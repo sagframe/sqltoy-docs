@@ -1,13 +1,13 @@
 # Upgrade to 6.0.x
 
-Changes and notes for upgrading from 5.6.x to the 6.0 line (currently 6.0.20). All changes have been verified against the 6.0 source code.
+Changes and notes for upgrading from 5.6.x to the 6.0 line (currently 6.0.21). All changes have been verified against the 6.0 source code.
 
 ## 1. Environment Requirements
 
 | Item | Requirement |
 | --- | --- |
-| JDK | **17+** (targeting Spring Boot 3/4); JDK 8 projects should use `5.6.101.jre8` (core fully synced with 6.0.20, including the API/package changes in sections 2/3 of this guide; also works with the quickvo-maven-plugin) |
-| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.20; Quarkus users additionally add `sagacity-sqltoy-quarkus:1.0.4` (independent version line) |
+| JDK | **17+** (targeting Spring Boot 3/4); JDK 8 projects should use `5.6.102.jre8` (core fully synced with 6.0.20 + the key 6.0.21 fixes, including the API/package changes in sections 2/3 of this guide; also works with the quickvo-maven-plugin) |
+| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.21; Quarkus users additionally add `sagacity-sqltoy-quarkus:1.0.5` (independent version line) |
 | Configuration parameters | Two parameters are added on top of the 58 `spring.sqltoy.*` parameters of 6.0.2: `realDialectFirst` (new in 6.0.3) and `ddlLowerOrUpper` (exposed as a starter property since 6.0.3); all other parameters are unchanged (parameters added in later versions are covered in their respective sections below and are all optional), and existing configuration files need no adjustment |
 
 ## 2. API Changes (Code Changes Required)
@@ -615,7 +615,16 @@ mongo driver **5.17.0** (all modules; starter/quarkus add driver-core/bson/bson-
 
 Instr positional-parameter order preservation (`charindex/position/locate(?,?)` silent mis-binding fixed, verified on 17 real databases); DateAdd DM decimal division for time units (`2/24=0` fixed); OpenGauss A-compat datediff natural-day difference; ClickHouse DateDiff full-unit semantics + bare current_date→today(); concat_ws named NULL-separator guard (Oracle/DB2/DM/HANA) and DB2 three-argument null check (-418); function idempotency (CurrentDate TRUNC nesting, SubStr DB2 guard re-wrapping, Extract CAST dedup); translate null guards (multi-level NULL short-circuit, dynamic batch null, warn with null values); inverted-index orderOf==null live-scan fallback; pagination count cache-key encoding; REST detection parse-failure propagation; Locale.ROOT / FileUtil URI fallback decoding / Blob stream release.
 
-## 22. Recommended Upgrade Steps
+## 22. What's New in 6.0.21 (2026-12-19)
+
+1. **updateByQuery direct-set JDBC type misalignment fixed (data correctness)**: paramsTypes are passed per the target field type again (previously disabled for IN-array expansion, so CLOB-like types fell back to OTHER guessed from the runtime value — Oracle 11g CLOB threw ORA-01461); the type array covers only the surviving SET-clause parameter prefix, and types are dropped along with parameters removed by inlined nulls / blank-to-null; the DialectFactory length guard now falls back to auto-inference only when the type array is longer than the final parameter values.
+2. **ConcatWs positional-placeholder guard**: NULL-skipping concat templates duplicate positional `?` placeholders causing JDBC binding misalignment; conversions are guarded by placeholder count and keep the original SQL when the count changes (named parameters unaffected).
+3. **Duplicate-CAST collapse in date converters**: new `isTopLevelCastTo` check — already-typed `CAST` arguments are not wrapped in the same-type CAST again (H2 DateDiff, Oracle/DB2/DM unix_timestamp).
+4. **New Apache IoTDB 2.0 table-model dialect** (the JDK 8 line carries the dialect classes but not the iotdb-jdbc driver; the dialect is unreachable without it).
+5. **Behavior changes**: ClickHouse rejects saving with an empty primary key (`rejectEmptyPKOnSave()`; it used to write NULL/0-PK rows silently); TDengine single save auto-fills an empty primary timestamp with the current time; core log/exception messages are now English (~60 messages — adjust log scraping if it matched Chinese keywords).
+6. **Dependency upgrades**: httpclient5 5.7, HANA ngdbc 2.31.8, mongo 5.17.0, sqlite 3.55.0.0, jackson 2.23.1/3.3.1; starter on spring-boot 4.2.1; Quarkus extension **1.0.5** (baseline 4.0.2.1).
+
+## 23. Recommended Upgrade Steps
 
 1. Upgrade the dependency version numbers uniformly to 6.0.20 (starter / spring / solon-plugin use the same version as core); for Quarkus add `sagacity-sqltoy-quarkus:1.0.4` (independent version line, requires Java 21);
 2. Search globally for `parallQuery` / `ParallQuery` and change them to `parallelQuery` / `ParallelQuery` (an IDE rename is enough);

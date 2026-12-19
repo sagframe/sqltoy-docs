@@ -1,13 +1,13 @@
 # 6.0 升级指南
 
-从 5.6.x 升级到 6.0 线（当前 6.0.20）的变更点与注意事项。变更内容均对照 6.0 源码核实。
+从 5.6.x 升级到 6.0 线（当前 6.0.21）的变更点与注意事项。变更内容均对照 6.0 源码核实。
 
 ## 一、环境要求
 
 | 项 | 要求 |
 | --- | --- |
-| JDK | **17+**（面向 Spring Boot 3/4）；JDK 8 项目请使用 `5.6.101.jre8`（core 与 6.0.20 全量同步，含本指南第二/三节的 API 与包变更，支持 quickvo-maven-plugin 插件） |
-| 依赖坐标 | 不变：`com.sagframe:sagacity-sqltoy`（及 spring / spring-starter / solon-plugin），仅版本号升级为 6.0.20；Quarkus 用户另加 `sagacity-sqltoy-quarkus:1.0.4`（扩展独立版本线） |
+| JDK | **17+**（面向 Spring Boot 3/4）；JDK 8 项目请使用 `5.6.102.jre8`（core 与 6.0.20 全量同步 + 6.0.21 关键缺陷同步，含本指南第二/三节的 API 与包变更，支持 quickvo-maven-plugin 插件） |
+| 依赖坐标 | 不变：`com.sagframe:sagacity-sqltoy`（及 spring / spring-starter / solon-plugin），仅版本号升级为 6.0.21；Quarkus 用户另加 `sagacity-sqltoy-quarkus:1.0.5`（扩展独立版本线） |
 | 配置参数 | `spring.sqltoy.*` 在 6.0.2 的 58 个参数基础上新增 2 个：`realDialectFirst`（6.0.3 新增）、`ddlLowerOrUpper`（6.0.3 起暴露为 starter 属性），其余参数无增减（后续版本新增参数见下文各版本章节，均为可选项），存量配置无需调整 |
 
 ## 二、API 变更（需要改代码）
@@ -615,7 +615,16 @@ mongo 驱动 **5.17.0**（全模块；starter/quarkus 增加 driver-core/bson/bs
 
 Instr 位置参数保序（`charindex/position/locate(?,?)` 静默错绑修复，17 库真库验证）；DateAdd DM 时分秒小数除法（`2/24=0` 修复）；OpenGauss A 兼容模式 datediff 自然日差；ClickHouse DateDiff 完整单位口径 + 裸 current_date→today()；concat_ws 命名 NULL 分隔符守卫（Oracle/DB2/DM/HANA）与 DB2 三参判空 -418 修复；函数幂等收口（CurrentDate TRUNC 不嵌套、SubStr DB2 守卫不重包、Extract CAST 判重）；翻译空值防护（多级翻译 NULL 短路、动态批量取数 null、warn 含 null value）；倒排 orderOf==null 回退 live 扫描；分页 count 缓存键编码；REST 检测解析失败传播；Locale.ROOT / FileUtil URI 回退解码 / Blob 流释放。
 
-## 二十二、升级步骤建议
+## 二十二、6.0.21 更新说明（2026-12-19）
+
+1. **updateByQuery 直接 set 字段的 JDBC 类型错位修复【数据正确性】**：恢复按目标字段类型传递 paramsTypes（此前为兼容 IN 数组展开整体注释，CLOB 等特殊类型只能按运行时值猜 OTHER，Oracle 11g CLOB 报 ORA-01461）；类型数组仅覆盖 SET 子句中最终存活的参数前缀，null/空串（blankToNull=true）被移除参数时其类型同步剔除；DialectFactory 长度守卫改为"类型数组比最终参数值长才回退自动推断"。
+2. **ConcatWs 位置占位符守卫**：Oracle/DB2/SQLite/HANA/ClickHouse/IoTDB 的 NULL 跳过拼接模板会复制位置占位符 `?` 导致 JDBC 绑定错位；现按转换前后占位符数量守卫，数量变化即保留原 SQL（命名参数不受影响）。
+3. **日期转换器重复 CAST 收敛**：新增 `isTopLevelCastTo` 判定，对已显式定型的实参不再二次套同型 CAST（H2 DateDiff、Oracle/DB2/DM unix_timestamp 等）。
+4. **新增 Apache IoTDB 2.0 表模型方言**（JDK 8 线方言类已随同步但未引入 iotdb-jdbc 驱动，无驱动时该方言不可达）。
+5. **行为变更**：ClickHouse 主键为空保存改为拒绝（`rejectEmptyPKOnSave()`，此前静默写入 NULL/0 主键记录）；TDengine 单条 save 主键（主时间戳）为空自动填充当前时间；core 日志/异常消息中译英（约 60 条，日志采集如有中文关键词匹配需调整）。
+6. **依赖升级**：httpclient5 5.7、HANA ngdbc 2.31.8、mongo 5.17.0、sqlite 3.55.0.0、jackson 2.23.1/3.3.1；starter 基于 spring-boot 4.2.1；Quarkus 扩展 **1.0.5**（基线 4.0.2.1）。
+
+## 二十三、升级步骤建议
 
 1. 依赖版本号统一升级为 6.0.20（starter / spring / solon-plugin 与 core 同版本）；使用 Quarkus 时引入 `sagacity-sqltoy-quarkus:1.0.4`（扩展独立版本线，要求 Java 21）；
 2. 全局搜索 `parallQuery` / `ParallQuery`，改为 `parallelQuery` / `ParallelQuery`（IDE 重命名即可）；

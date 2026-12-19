@@ -9,12 +9,12 @@
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-quarkus</artifactId>
-    <!-- 扩展独立版本线(首发 1.0.0,当前 1.0.4),不随 core 的版本号;扩展内部依赖对应的 sqltoy core -->
-    <version>1.0.4</version>
+    <!-- 扩展独立版本线(首发 1.0.0,当前 1.0.5),不随 core 的版本号;扩展内部依赖对应的 sqltoy core -->
+    <version>1.0.5</version>
 </dependency>
 ```
 
-- 编译基线 **Quarkus 4.0.2 / Java 21+**；
+- 编译基线 **Quarkus 4.0.2.1 / Java 21+**；
 - 应用需自带数据源扩展（如 `quarkus-jdbc-h2` / `quarkus-jdbc-postgresql`）；
 - 可选：`io.lettuce:lettuce-core`（分布式 ID 默认实现）、`com.github.ben-manes.caffeine:caffeine`（cache-type=caffeine）、`org.mongodb:mongodb-driver-sync` 或 `io.quarkus:quarkus-mongodb-client`（Mongo 查询）、`co.elastic.clients:elasticsearch-rest5-client`（Elasticsearch 查询，core 的 elastic 查询统一走 Rest5Client）。
 
