@@ -1,13 +1,13 @@
 # Upgrade to 6.0.x
 
-Changes and notes for upgrading from 5.6.x to the 6.0 line (currently 6.0.21). All changes have been verified against the 6.0 source code.
+Changes and notes for upgrading from 5.6.x to the 6.0 line (currently 6.0.22). All changes have been verified against the 6.0 source code.
 
 ## 1. Environment Requirements
 
 | Item | Requirement |
 | --- | --- |
-| JDK | **17+** (targeting Spring Boot 3/4); JDK 8 projects should use `5.6.102.jre8` (core fully synced with 6.0.20 + the key 6.0.21 fixes, including the API/package changes in sections 2/3 of this guide; also works with the quickvo-maven-plugin) |
-| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.21; Quarkus users additionally add `sagacity-sqltoy-quarkus:1.0.5` (independent version line) |
+| JDK | **17+** (targeting Spring Boot 3/4); JDK 8 projects should use `5.6.102.jre8` (maintained on its own branch; core synced through 6.0.21, including the API/package changes in sections 2/3 of this guide; also works with the quickvo-maven-plugin) |
+| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.22; Quarkus users additionally add `sagacity-sqltoy-quarkus:1.0.6` (independent version line) |
 | Configuration parameters | Two parameters are added on top of the 58 `spring.sqltoy.*` parameters of 6.0.2: `realDialectFirst` (new in 6.0.3) and `ddlLowerOrUpper` (exposed as a starter property since 6.0.3); all other parameters are unchanged (parameters added in later versions are covered in their respective sections below and are all optional), and existing configuration files need no adjustment |
 
 ## 2. API Changes (Code Changes Required)
@@ -624,9 +624,22 @@ Instr positional-parameter order preservation (`charindex/position/locate(?,?)` 
 5. **Behavior changes**: ClickHouse rejects saving with an empty primary key (`rejectEmptyPKOnSave()`; it used to write NULL/0-PK rows silently); TDengine single save auto-fills an empty primary timestamp with the current time; core log/exception messages are now English (~60 messages — adjust log scraping if it matched Chinese keywords).
 6. **Dependency upgrades**: httpclient5 5.7, HANA ngdbc 2.31.8, mongo 5.17.0, sqlite 3.55.0.0, jackson 2.23.1/3.3.1; starter on spring-boot 4.2.1; Quarkus extension **1.0.5** (baseline 4.0.2.1).
 
-## 23. Recommended Upgrade Steps
+## 23. What's New in 6.0.22 (2026-12-24)
 
-1. Upgrade the dependency version numbers uniformly to 6.0.20 (starter / spring / solon-plugin use the same version as core); for Quarkus add `sagacity-sqltoy-quarkus:1.0.4` (independent version line, requires Java 21);
+1. **`extract/date_part` supports `EPOCH`**: rewritten per dialect as an epoch-seconds difference, covering PostgreSQL/openGauss/Kingbase, Oracle/DM, MySQL, SQL Server, H2, SQLite, DB2, ClickHouse, HANA and others; compact `from(` and multi-line arguments are supported, and DB2 uses BIGINT to avoid 2038 overflow.
+2. **Kingbase MySQL-mode function compatibility**: improved `date_add/date_sub/add_months`, `datediff`, `trunc/date_trunc`, `to_date`, `year` and `substr`; literal intervals are quoted correctly, week units fold to seven days and dynamic intervals use `TIMESTAMPADD`; negative-start `substr` now keeps multibyte, NULL and positional-placeholder semantics correct.
+3. **Oracle/DM text and binary LOB writes fixed**: quickvo mappings such as `VARCHAR/OTHER + nativeType=LONGTEXT/TEXT/CLOB/NCLOB/LONGBLOB` bind as `CLOB/NCLOB/BLOB` according to field metadata in `save/saveAll/update/updateAll/saveOrUpdate`, avoiding Oracle 11g long-text ORA-01461, binary ORA-22835, NCLOB `nvl` ORA-12704 and truncation; Oracle IDENTITY/SEQUENCE binding alignment and DB2/H2/openGauss/PostgreSQL merge using-select type alignment are also fixed.
+4. **DDL LOB type translation**: text/binary `nativeType` mappings now emit valid `CLOB/TEXT/NCLOB/BLOB/BYTEA` types for the target database; MySQL keeps LOB length precision and drops illegal parenthesized length modifiers.
+5. **openGauss-family boolean updates**: elastic updates for `OPENGAUSS/GAUSSDB/MOGDB/STARDB` use `cast(? as boolean)` to avoid `COALESCE` type mismatches; plain INSERT needs no cast, as verified on a real database.
+6. **SQL Server `substr` fixed**: the two-argument negative-start form uses the constant length `substring(s,n,2147483647)` to avoid duplicated positional-placeholder binding; related H2/HANA derived-table column references are fixed too.
+7. **Translate-cache service-check callbacks**: the first parameter of a service check method may now be `LocalDate`/`LocalDateTime`; existing `Date`/`Timestamp` behavior is unchanged.
+8. **Verification**: real-database regression coverage was added for Oracle 11g/23ai, DM, Kingbase Oracle/MySQL modes, MySQL, PostgreSQL 18.6 and openGauss, together with a 60-template × 26-dialect function adaptation matrix.
+
+**Upgrade notes**: no breaking API changes requiring business-code edits were found; Oracle/DM LOB binding and DDL output now follow the actual field type, so projects using quickvo LOB mappings or automatic DDL should regression-test entity writes and DDL scripts. Quarkus extension **1.0.6** depends on core 6.0.22 and targets Quarkus 4.0.2.1 / Java 21+.
+
+## 24. Recommended Upgrade Steps
+
+1. Upgrade the dependency version numbers uniformly to 6.0.22 (starter / spring / solon-plugin use the same version as core); for Quarkus add `sagacity-sqltoy-quarkus:1.0.6` (independent version line, requires Java 21);
 2. Search globally for `parallQuery` / `ParallQuery` and change them to `parallelQuery` / `ParallelQuery` (an IDE rename is enough);
 3. If you have custom `DataSourceCallbackHandler` implementations, adjust the `doConnection` signature to take a `DBProfile` parameter;
 4. If you reference the framework internal utility classes listed in the table above, adjust the imports to their new package locations;

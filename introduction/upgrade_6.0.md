@@ -1,13 +1,13 @@
 # 6.0 升级指南
 
-从 5.6.x 升级到 6.0 线（当前 6.0.21）的变更点与注意事项。变更内容均对照 6.0 源码核实。
+从 5.6.x 升级到 6.0 线（当前 6.0.22）的变更点与注意事项。变更内容均对照 6.0 源码核实。
 
 ## 一、环境要求
 
 | 项 | 要求 |
 | --- | --- |
-| JDK | **17+**（面向 Spring Boot 3/4）；JDK 8 项目请使用 `5.6.102.jre8`（core 与 6.0.20 全量同步 + 6.0.21 关键缺陷同步，含本指南第二/三节的 API 与包变更，支持 quickvo-maven-plugin 插件） |
-| 依赖坐标 | 不变：`com.sagframe:sagacity-sqltoy`（及 spring / spring-starter / solon-plugin），仅版本号升级为 6.0.21；Quarkus 用户另加 `sagacity-sqltoy-quarkus:1.0.5`（扩展独立版本线） |
+| JDK | **17+**（面向 Spring Boot 3/4）；JDK 8 项目请使用 `5.6.102.jre8`（独立分支维护，已同步至 6.0.21 核心，含本指南第二/三节的 API 与包变更，支持 quickvo-maven-plugin 插件） |
+| 依赖坐标 | 不变：`com.sagframe:sagacity-sqltoy`（及 spring / spring-starter / solon-plugin），仅版本号升级为 6.0.22；Quarkus 用户另加 `sagacity-sqltoy-quarkus:1.0.6`（扩展独立版本线） |
 | 配置参数 | `spring.sqltoy.*` 在 6.0.2 的 58 个参数基础上新增 2 个：`realDialectFirst`（6.0.3 新增）、`ddlLowerOrUpper`（6.0.3 起暴露为 starter 属性），其余参数无增减（后续版本新增参数见下文各版本章节，均为可选项），存量配置无需调整 |
 
 ## 二、API 变更（需要改代码）
@@ -624,9 +624,22 @@ Instr 位置参数保序（`charindex/position/locate(?,?)` 静默错绑修复�
 5. **行为变更**：ClickHouse 主键为空保存改为拒绝（`rejectEmptyPKOnSave()`，此前静默写入 NULL/0 主键记录）；TDengine 单条 save 主键（主时间戳）为空自动填充当前时间；core 日志/异常消息中译英（约 60 条，日志采集如有中文关键词匹配需调整）。
 6. **依赖升级**：httpclient5 5.7、HANA ngdbc 2.31.8、mongo 5.17.0、sqlite 3.55.0.0、jackson 2.23.1/3.3.1；starter 基于 spring-boot 4.2.1；Quarkus 扩展 **1.0.5**（基线 4.0.2.1）。
 
-## 二十三、升级步骤建议
+## 二十三、6.0.22 更新说明（2026-12-24）
 
-1. 依赖版本号统一升级为 6.0.20（starter / spring / solon-plugin 与 core 同版本）；使用 Quarkus 时引入 `sagacity-sqltoy-quarkus:1.0.4`（扩展独立版本线，要求 Java 21）；
+1. **`extract/date_part` 支持 `EPOCH` 分量**：按“时间差折秒”跨方言改写，覆盖 PostgreSQL/openGauss/Kingbase、Oracle/DM、MySQL、SQL Server、H2、SQLite、DB2、ClickHouse、HANA 等；兼容 `from(` 紧凑写法与多行参数，DB2 使用 BIGINT 规避 2038 溢出。
+2. **Kingbase MySQL 模式函数适配增强**：完善 `date_add/date_sub/add_months`、`datediff`、`trunc/date_trunc`、`to_date`、`year`、`substr` 等；字面量区间正确加引号、周单位折 7 天，动态区间改用 `TIMESTAMPADD`；修正负起点 `substr` 的多字节、NULL 与位置占位符语义。
+3. **Oracle/DM 文本及二进制 LOB 写入修复**：`VARCHAR/OTHER + nativeType=LONGTEXT/TEXT/CLOB/NCLOB/LONGBLOB` 等 quickvo 映射在 `save/saveAll/update/updateAll/saveOrUpdate` 中按字段元数据绑定 `CLOB/NCLOB/BLOB`，规避 Oracle 11g 超长文本 ORA-01461、二进制 ORA-22835、NCLOB `nvl` ORA-12704 与截断；同步修复 Oracle IDENTITY/SEQUENCE 的绑定字段对齐，以及 DB2/H2/openGauss/PostgreSQL 的 merge using-select 类型对齐。
+4. **DDL LOB 类型翻译修复**：文本/二进制 `nativeType` 映射按目标库输出合法的 `CLOB/TEXT/NCLOB/BLOB/BYTEA` 等类型；MySQL 保留 LOB 长度精度、去除非法的括号长度修饰。
+5. **openGauss 系 boolean 更新**：`OPENGAUSS/GAUSSDB/MOGDB/STARDB` 的弹性更新使用 `cast(? as boolean)` 定型，避免 `COALESCE` 类型不匹配；普通 INSERT 经真库验证无需 cast。
+6. **SQL Server `substr` 修复**：两参负起点改为常量长度 `substring(s,n,2147483647)`，避免位置占位符重复绑定；同步修正 H2/HANA 的派生表列引用问题。
+7. **翻译缓存检测回调兼容**：service 检测方法第一参支持 `LocalDate`/`LocalDateTime`，存量 `Date`/`Timestamp` 行为不变。
+8. **验证**：补充 Oracle 11g/23ai、DM、Kingbase Oracle/MySQL 双模式、MySQL、PostgreSQL 18.6、openGauss 真库回归，以及 60 模板 × 26 方言函数适配矩阵。
+
+**升级提示**：本版未发现需要修改业务代码的破坏性 API 变更；Oracle/DM 的 LOB 绑定与 DDL 输出改为按实际字段类型处理，使用 quickvo LOB 映射或自动 DDL 的项目建议回归实体写入与建表脚本。Quarkus 扩展 **1.0.6** 依赖 core 6.0.22，基线 Quarkus 4.0.2.1 / Java 21+。
+
+## 二十四、升级步骤建议
+
+1. 依赖版本号统一升级为 6.0.22（starter / spring / solon-plugin 与 core 同版本）；使用 Quarkus 时引入 `sagacity-sqltoy-quarkus:1.0.6`（扩展独立版本线，要求 Java 21）；
 2. 全局搜索 `parallQuery` / `ParallQuery`，改为 `parallelQuery` / `ParallelQuery`（IDE 重命名即可）；
 3. 如有自定义 `DataSourceCallbackHandler` 实现，把 `doConnection` 签名调整为 `DBProfile` 参数；
 4. 如引用了上表所列框架内部工具类，按新包位置调整 import；

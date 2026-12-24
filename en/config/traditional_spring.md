@@ -7,8 +7,8 @@
 <dependency>
 	<groupId>com.sagframe</groupId>
 	<artifactId>sagacity-sqltoy-spring</artifactId>
-	<!-- For JDK8, use 5.6.102.jre8 (core fully synced with 6.0.20 + the key 6.0.21 fixes, also works with the quickvo-maven-plugin) -->
-	     <version>6.0.21</version>
+	<!-- For JDK8, use 5.6.102.jre8 (maintained on its own branch; core synced through 6.0.21, also works with the quickvo-maven-plugin) -->
+	     <version>6.0.22</version>
 </dependency>
 ```
 

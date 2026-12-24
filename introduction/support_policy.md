@@ -8,9 +8,9 @@
 
 | 版本线 | 状态 | 基线 | 说明 |
 | --- | --- | --- | --- |
-| **6.0.x 核心** | 活跃：新特性 + 缺陷修复 | JDK 17+、Spring Boot 3.x–4.x | 当前版本 `6.0.21` |
-| **5.6.102.jre8** | JDK 8 镜像线 | JDK 8 | 核心与 `6.0.20` 同步 + `6.0.21` 关键缺陷同步，含 6.0 的 API/包结构调整；支持 `quickvo-maven-plugin` |
-| **sagacity-sqltoy-quarkus 1.0.x** | 活跃，独立版本线 | Quarkus 4.0.2.1 / Java 21+ | 首版 `1.0.0` 随核心 6.0.16 发布，当前 `1.0.5`；**未适配** Quarkus 3.x LTS |
+| **6.0.x 核心** | 活跃：新特性 + 缺陷修复 | JDK 17+、Spring Boot 3.x–4.x | 当前版本 `6.0.22` |
+| **5.6.102.jre8** | JDK 8 镜像线 | JDK 8 | 独立分支维护，已同步至 `6.0.21` 核心，含 6.0 的 API/包结构调整；支持 `quickvo-maven-plugin` |
+| **sagacity-sqltoy-quarkus 1.0.x** | 活跃，独立版本线 | Quarkus 4.0.2.1 / Java 21+ | 首版 `1.0.0` 随核心 6.0.16 发布，当前 `1.0.6`；**未适配** Quarkus 3.x LTS |
 
 适配层跟随核心版本号：`sagacity-sqltoy-spring-starter`（Spring Boot）、`sagacity-sqltoy-spring`（传统 Spring）、`sagacity-sqltoy-solon-plugin`（Solon）、`sagacity-sqltoy`（纯 Java）。
 

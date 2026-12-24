@@ -8,9 +8,9 @@ This page exists because "is it maintained?" is the first question a team asks b
 
 | Line | Status | Baseline | Notes |
 | --- | --- | --- | --- |
-| **6.0.x core** | Active — features and fixes | JDK 17+, Spring Boot 3.x–4.x | Current release: `6.0.21` |
-| **5.6.102.jre8** | JDK 8 mirror | JDK 8 | Core synced with `6.0.20` + the key `6.0.21` fixes, includes the 6.0 API/package changes; works with `quickvo-maven-plugin` |
-| **sagacity-sqltoy-quarkus 1.0.x** | Active, independent version line | Quarkus 4.0.2.1 / Java 21+ | First released as `1.0.0` with core 6.0.16, current `1.0.5`; Quarkus 3.x LTS is **not** adapted |
+| **6.0.x core** | Active — features and fixes | JDK 17+, Spring Boot 3.x–4.x | Current release: `6.0.22` |
+| **5.6.102.jre8** | JDK 8 mirror | JDK 8 | Maintained on its own branch; core synced through `6.0.21`, includes the 6.0 API/package changes; works with `quickvo-maven-plugin` |
+| **sagacity-sqltoy-quarkus 1.0.x** | Active, independent version line | Quarkus 4.0.2.1 / Java 21+ | First released as `1.0.0` with core 6.0.16, current `1.0.6`; Quarkus 3.x LTS is **not** adapted |
 
 Adapters share the core version number: `sagacity-sqltoy-spring-starter` (Spring Boot), `sagacity-sqltoy-spring` (traditional Spring), `sagacity-sqltoy-solon-plugin` (Solon), `sagacity-sqltoy` (plain Java).
 
