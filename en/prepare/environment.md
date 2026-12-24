@@ -4,7 +4,7 @@
 
 | Item | Requirement |
 | --- | --- |
-| JDK | **17+** (the 6.0 line requires JDK 17 and targets Spring Boot 3/4); **the Quarkus extension requires Java 21**; for JDK 8 projects use `5.6.102.jre8` (maintained on its own branch; core synced through 6.0.21, also works with the quickvo-maven-plugin) |
+| JDK | **17+** (the 6.0 line requires JDK 17 and targets Spring Boot 3/4); **the Quarkus extension requires Java 21**; for JDK 8 projects use `5.6.103.jre8` (maintained on its own branch; core synced through 6.0.22, also works with the quickvo-maven-plugin) |
 | Build tool | Maven 3.6+ or Gradle |
 | Database | Any JDBC database (MySQL/Oracle/PostgreSQL/Dameng/GaussDB/SQL Server/DB2, etc.; see [Supported Databases](/en/introduction/db_list.md)) |
 | Connection pool | Druid, HikariCP or any other connection pool (sqltoy is not bound to a connection pool) |

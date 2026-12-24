@@ -6,7 +6,7 @@
 
 | 项 | 要求 |
 | --- | --- |
-| JDK | **17+**（面向 Spring Boot 3/4）；JDK 8 项目请使用 `5.6.102.jre8`（独立分支维护，已同步至 6.0.21 核心，含本指南第二/三节的 API 与包变更，支持 quickvo-maven-plugin 插件） |
+| JDK | **17+**（面向 Spring Boot 3/4）；JDK 8 项目请使用 `5.6.103.jre8`（独立分支维护，已同步至 6.0.22 核心，含本指南第二/三节的 API 与包变更，支持 quickvo-maven-plugin 插件） |
 | 依赖坐标 | 不变：`com.sagframe:sagacity-sqltoy`（及 spring / spring-starter / solon-plugin），仅版本号升级为 6.0.22；Quarkus 用户另加 `sagacity-sqltoy-quarkus:1.0.6`（扩展独立版本线） |
 | 配置参数 | `spring.sqltoy.*` 在 6.0.2 的 58 个参数基础上新增 2 个：`realDialectFirst`（6.0.3 新增）、`ddlLowerOrUpper`（6.0.3 起暴露为 starter 属性），其余参数无增减（后续版本新增参数见下文各版本章节，均为可选项），存量配置无需调整 |
 
