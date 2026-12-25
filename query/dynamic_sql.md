@@ -130,13 +130,16 @@ List result = lightDao.findEntity(DeviceOrderVO.class, EntityQuery.create()
 | `<to-number>` | `params`、`data-type`(decimal/integer/double/float/long) | 参数转数字类型 |
 | `<to-array>` | `params`、`data-type`(string/decimal/...) | 参数转数组（单值转为长度 1 的数组） |
 | `<to-string>` | `params`、`add-quote`(none/single/double) | 参数转字符串，可加引号 |
-| `<to-date>` | `params`、`format`、`type`、`increment-time`、`increment-unit` | 转日期；`format` 支持 `yyyy-MM-dd`、`FIRST_OF_MONTH`、`LAST_OF_YEAR`、`FIRST_OF_WEEK` 等；`increment-time` 可写 `${incrementDays}` 动态参数 |
+| `<to-date>` | `params`、`format`、`type`、`increment-time`、`increment-unit` | 转日期；`format` 支持 `yyyy-MM-dd`、`FIRST_OF_MONTH`、`LAST_OF_YEAR`、`FIRST_OF_WEEK` 等；**6.0.23 新增季度关键词** `first_of_quarter`/`last_of_quarter`（兼容 `first_quarter_day`、`first_day_of_quarter`、`last_quarter_day`、`last_day_of_quarter` 等别名），按框架时区计算季度首末日；`increment-time` 可写 `${incrementDays}` 动态参数 |
+| `<date-diff>` | `param`、`params`、`increment-unit` | **6.0.23 新增**：在 Java 侧计算两个日期参数的差值并写入目标参数（绑定单个参数，替代 SQL 内 `datediff(?,?)`）。`params` 恰为两个源日期参数（差值 = 第二个 - 第一个，带符号），`param` 为目标参数（须为 SQL 声明参数且不得与源参数同名）；`increment-unit` 支持 `days`/`hours`/`minutes`/`seconds`/`milliseconds`/`months`/`years`（默认 `days`，月/年为日历分量差）；任一源参数为 null/空值时目标置 null。fluent 对应 `QueryExecutor.dateDiff(target, first, second[, unit])` / `ParamsFilter.dateDiff(target[, unit])` |
 | `<split>` | `params`、`split-sign`(默认`,`)、`data-type` | 把拼接字符串切割成数组（常用于 in 条件） |
 | `<default>` | `params`、`value`、`data-type`、`split-sign`、`is-array` | 设置参数默认值，`value` 支持 `sysdate()-2d`、`first_of_month` 等表达式 |
 | `<replace>` | `params`、`regex`、`value`、`is-first` | 对参数做正则替换 |
 | `<to-in-arg>` | `params`、`single-quote`(默认true) | 将数组拼接成单个字符串作为 `in (:args)` 条件值 |
 | `<remove-null>` | `params`、`remove-blank`(默认true) | 剔除数组/集合中为 null 或空白的值 |
 | `<date-format>` | `params`、`format` | 对日期参数格式化（较少用） |
+
+> **`date-diff` 用法示例（6.0.23）**：`<date-diff param="days" params="beginDate,endDate" increment-unit="days"/>` 后，SQL 中直接引用目标参数（如 `#[and :days >= 30]`）即可绑定单个参数；目标参数须在 SQL 中声明，源参数个数必须恰为 2 个，配置错误在解析期响亮报错。
 
 ### 4.4 高级过滤器
 

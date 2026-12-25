@@ -130,13 +130,16 @@ List result = lightDao.findEntity(DeviceOrderVO.class, EntityQuery.create()
 | `<to-number>` | `params`, `data-type` (decimal/integer/double/float/long) | Converts the parameter to a numeric type |
 | `<to-array>` | `params`, `data-type` (string/decimal/...) | Converts the parameter to an array (a single value becomes an array of length 1) |
 | `<to-string>` | `params`, `add-quote` (none/single/double) | Converts the parameter to a string, optionally quoted |
-| `<to-date>` | `params`, `format`, `type`, `increment-time`, `increment-unit` | Converts to a date; `format` supports `yyyy-MM-dd`, `FIRST_OF_MONTH`, `LAST_OF_YEAR`, `FIRST_OF_WEEK`, etc.; `increment-time` accepts dynamic parameters such as `${incrementDays}` |
+| `<to-date>` | `params`, `format`, `type`, `increment-time`, `increment-unit` | Converts to a date; `format` supports `yyyy-MM-dd`, `FIRST_OF_MONTH`, `LAST_OF_YEAR`, `FIRST_OF_WEEK`, etc.; **new in 6.0.23**: quarter keywords `first_of_quarter`/`last_of_quarter` (aliases `first_quarter_day`, `first_day_of_quarter`, `last_quarter_day`, `last_day_of_quarter`), computing quarter boundaries in the framework timezone; `increment-time` accepts dynamic parameters such as `${incrementDays}` |
+| `<date-diff>` | `param`, `params`, `increment-unit` | **New in 6.0.23**: computes the difference of two date parameters in Java and writes it to the target parameter (bound as a single parameter, replacing `datediff(?,?)` in SQL). `params` must be exactly two source date parameters (difference = second − first, signed); `param` is the target parameter (must be a declared SQL parameter and must not share a name with a source); `increment-unit` supports `days`/`hours`/`minutes`/`seconds`/`milliseconds`/`months`/`years` (default `days`; months/years use calendar-component differences); if either source is null/blank the target becomes null. Fluent equivalents: `QueryExecutor.dateDiff(target, first, second[, unit])` / `ParamsFilter.dateDiff(target[, unit])` |
 | `<split>` | `params`, `split-sign` (default `,`), `data-type` | Splits a concatenated string into an array (commonly used for in conditions) |
 | `<default>` | `params`, `value`, `data-type`, `split-sign`, `is-array` | Sets a default value for the parameter; `value` supports expressions such as `sysdate()-2d`, `first_of_month` |
 | `<replace>` | `params`, `regex`, `value`, `is-first` | Regex replacement on the parameter |
 | `<to-in-arg>` | `params`, `single-quote` (default true) | Concatenates an array into a single string used as the value of an `in (:args)` condition |
 | `<remove-null>` | `params`, `remove-blank` (default true) | Removes null or blank entries from arrays/collections |
 | `<date-format>` | `params`, `format` | Formats a date parameter (rarely used) |
+
+> **`date-diff` example (6.0.23)**: with `<date-diff param="days" params="beginDate,endDate" increment-unit="days"/>`, the SQL references the target parameter directly (e.g. `#[and :days >= 30]`) and binds a single parameter. The target must be declared in the SQL, exactly two source parameters are required, and configuration errors fail loudly at parse time.
 
 ### 4.4 Advanced Filters
 
