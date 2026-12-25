@@ -189,7 +189,7 @@ lightDao.saveAllIgnoreExist(list);   // 已存在则跳过
 
 - **查询**：SQL 保持原生形态（可粘客户端调试）、智能 count、`@fast`、并行分页、缓存翻译免 join；
 - **写入**：弹性更新 / `updateFetch` / `updateSaveFetch` 把"多次交互 + 手工加锁"变成一个方法调用；
-- **跨库**：25 种方言 + 函数自动替换，同一份 SQL 跑多个库；
+- **跨库**：26 种方言 + 函数自动替换，同一份 SQL 跑多个库；
 - **数据分析**：pivot/unpivot、同比环比、树形汇总在内存完成，不必为每个数据库写不同 SQL。
 
 > 相关：[必杀集锦](/best/best_practices.md)（sqltoy 与 MyBatis 写法对比）、[功能清单](/introduction/feature.md)、[API 速查](/appendix/api.md)

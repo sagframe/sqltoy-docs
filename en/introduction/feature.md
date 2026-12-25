@@ -25,7 +25,7 @@ SqlToy starts from an intuitive dynamic-SQL authoring model, combining JPA-style
 | Dynamic SQL | `#[]` condition fragments + `@if/@loop/@include/@joinFields` macros + filters; SQL with fragments still runs directly in any DB client | [Dynamic SQL](/en/query/dynamic_sql.md) |
 | Lambda conditions | Query/update/delete expressed through entity property method references (`StaffInfo::getStatus`); single-table and multi-table joins share one builder; strict `getOne`, `matchAll` guard, `setExpr` expression updates, CTE/`@fast` pushdown/UNION composition. Built in since 6.0.8 (the former sqltoy-plus is now core) | [Lambda Conditions](/en/query/lambda_query.md) |
 | Link chain API | Chained entry points `query()/save()/update()/delete()/load()/unique()/execute()/batch()/store()/treeTable()/tableApi()/elastic()/mongo()`, with datasource, lock mode, batch size and forced-update fields | [Link Chain API](/en/query/link_api.md) |
-| Filters | eq / between / to-date / to-number / split / primary / cache-arg (reverse cache matching replacing LIKE) and 20+ more | [Dynamic SQL](/en/query/dynamic_sql.md) |
+| Filters | eq / between / to-date / to-number / date-diff / split / primary / cache-arg (reverse cache matching replacing LIKE) and 20+ more | [Dynamic SQL](/en/query/dynamic_sql.md) |
 | Query API forms | findOne / find / findPage / findTop / findRandom / getValue / getCount / isUnique / loadByQuery / findEntity (single-table EntityQuery shortcuts) | [Query API](/en/query/sqltoy_query.md) |
 | Cache translate | Code-to-name without joins; API access for dropdowns etc.; reverse key matching; conditional, split-value, tenant-isolated and i18n translation | [Cache Translate](/en/quickstart/translates.md) |
 | Pagination | Automatic count optimization + page-optimize cached pagination + `@fast` fast pagination (paginate before join) + parallel pagination + custom count-sql | [Pagination](/en/query/pagination.md) |
@@ -50,7 +50,7 @@ SqlToy starts from an intuitive dynamic-SQL authoring model, combining JPA-style
 
 | Feature | Description | Details |
 | --- | --- | --- |
-| 25 dialects | MySQL, Oracle, PostgreSQL, SQL Server, DB2, SAP HANA, DM, Kingbase, HighGo, OceanBase, TiDB, ClickHouse, Doris, StarRocks, TDengine, etc. | [Supported Databases](/en/introduction/db_list.md) |
+| 26 dialects | MySQL, Oracle, PostgreSQL, SQL Server, DB2, SAP HANA, DM, Kingbase, HighGo, OceanBase, TiDB, ClickHouse, Doris, StarRocks, TDengine, Apache IoTDB, etc. | [Supported Databases](/en/introduction/db_list.md) |
 | Function replacement | `functionConverts=default` adapts nvl/concat/to_char/datediff/uuid/date_add and 33 function classes per database; custom extensions supported | [Dialects & Functions](/en/dialect/sqltoy_function.md) |
 | Dialect sqlId | `sqlId_dialect` / `dialect_sqlId` naming lets the framework pick database-specific SQL automatically | [Dialects & Functions](/en/dialect/sqltoy_function.md) |
 | Multi-DB verification | redoDataSources replays any query against other databases — a productization testing booster | [Multi-DB Verify](/en/dialect/multi_db_verify.md) |

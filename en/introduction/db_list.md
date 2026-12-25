@@ -1,6 +1,6 @@
 # Supported Databases
 
-SqlToy ships with **25 built-in database dialects** (SAP HANA added in 6.0; HighGo added in 6.0.5) and auto-detects the database type via `DialectFactory`, adapting pagination and functions automatically. Any database providing a JDBC driver can be queried by SqlToy.
+SqlToy ships with **26 built-in database dialects** (SAP HANA added in 6.0; HighGo added in 6.0.5; TDengine added in 6.0.10; Apache IoTDB 2.0 table model added in 6.0.21) and auto-detects the database type via `DialectFactory`, adapting pagination and functions automatically. Any database providing a JDBC driver can be queried by SqlToy.
 
 ## Mainstream Relational Databases
 
@@ -16,7 +16,7 @@ ClickHouse, Doris, StarRocks, Greenplum, Impala (Kudu)
 
 ## Time-Series Databases
 
-TDengine (IoT time-series; supports **query + object insert** — see [TDengine Support](/en/dialect/sqltoy_tdengine.md))
+TDengine (IoT time-series; supports **query + object insert** — see [TDengine Support](/en/dialect/sqltoy_tdengine.md)), Apache IoTDB (2.0 table model; detected from the `sql_dialect=table` JDBC URL parameter)
 
 ## NoSQL
 

@@ -25,7 +25,7 @@ sqltoy 以直观的动态 sql 编写模式为起点，融合 JPA 对象化操作
 | 动态 SQL | `#[]` 条件片段 + `@if/@loop/@include/@joinFields` 宏 + filters 参数规整；带动态片段的 SQL 可直接在数据库客户端执行调试 | [动态 SQL](/query/dynamic_sql.md) |
 | Lambda 条件体系 | 以属性方法引用（`StaffInfo::getStatus`）组织查询/更新/删除，单表与多表 join 共用一套构建器；`getOne` 严格语义、`matchAll` 守卫、`setExpr` 表达式更新、CTE/`@fast` 下推/UNION 组合。6.0.8 起内置（原 sqltoy-plus 并入核心） | [Lambda 条件查询与更新](/query/lambda_query.md) |
 | Link 链式操作 | `query()/save()/update()/delete()/load()/unique()/execute()/batch()/store()/treeTable()/tableApi()/elastic()/mongo()` 等链式入口，可指定数据源、锁模式、批量大小、强制更新字段 | [Link 链式操作](/query/link_api.md) |
-| filters 过滤器 | eq/between/to-date/to-number/split/primary（首要参数）/cache-arg（缓存反向匹配替代 like）等 20+ 种 | [动态 SQL](/query/dynamic_sql.md) |
+| filters 过滤器 | eq/between/to-date/to-number/date-diff/split/primary（首要参数）/cache-arg（缓存反向匹配替代 like）等 20+ 种 | [动态 SQL](/query/dynamic_sql.md) |
 | 多形态查询 API | findOne / find / findPage / findTop / findRandom / getValue / getCount / isUnique / loadByQuery / findEntity（单表 EntityQuery 快捷查询） | [常规查询 API](/query/sqltoy_query.md) |
 | 缓存翻译 | 码值→名称免 join；API 直取缓存供下拉框等组件；反向匹配 key；支持条件翻译、多值拆分、租户隔离、i18n；超大规模数据按需动态加载只保留常用数据 | [缓存翻译使用](/quickstart/translates.md) |
 | 分页 | 自动 count 优化 + page-optimize 缓存分页 + `@fast` 快速分页（先分页后关联）+ 并行分页 + 自定义 count-sql | [分页优化](/query/pagination.md) |
@@ -50,7 +50,7 @@ sqltoy 以直观的动态 sql 编写模式为起点，融合 JPA 对象化操作
 
 | 特性 | 说明 | 详见 |
 | --- | --- | --- |
-| 25 种方言 | MySQL、Oracle、PostgreSQL、SQL Server、DB2、SAP HANA、达梦、金仓、瀚高、OceanBase、TiDB、ClickHouse、Doris、StarRocks、TDengine 等 | [支持的数据库](/introduction/db_list.md) |
+| 26 种方言 | MySQL、Oracle、PostgreSQL、SQL Server、DB2、SAP HANA、达梦、金仓、瀚高、OceanBase、TiDB、ClickHouse、Doris、StarRocks、TDengine、Apache IoTDB 等 | [支持的数据库](/introduction/db_list.md) |
 | 函数自动替换 | `functionConverts=default` 开启，nvl/concat/to_char/datediff/uuid/date_add 等 33 个函数类按数据库自动适配，支持自定义扩展 | [方言与函数](/dialect/sqltoy_function.md) |
 | 多方言 sqlId | `sqlId_dialect` / `dialect_sqlId` 命名，框架按当前库自动匹配专属 SQL | [方言与函数](/dialect/sqltoy_function.md) |
 | 多库适配验证 | redoDataSources 让任意查询在其他库重放执行，便于开展跨库回归测试 | [多库适配验证](/dialect/multi_db_verify.md) |

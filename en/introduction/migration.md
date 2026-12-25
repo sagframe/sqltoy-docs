@@ -190,7 +190,7 @@ lightDao.saveAllIgnoreExist(list);   // skip existing rows
 
 - **Querying**: native-shaped SQL (paste it into a client), smart counts, `@fast`, parallel pagination, join-free cache translate;
 - **Writing**: elastic update / `updateFetch` / `updateSaveFetch` collapse "several interactions plus manual locking" into one call;
-- **Cross-database**: 25 dialects with automatic function replacement, so one SQL runs on many databases;
+- **Cross-database**: 26 dialects with automatic function replacement, so one SQL runs on many databases;
 - **Analytics**: pivot/unpivot, YoY/MoM and tree rollups happen in memory, so you no longer write a different SQL per database.
 
 > Related: [Best Picks](/en/best/best_practices.md) (side-by-side sqltoy vs MyBatis), [Feature List](/en/introduction/feature.md), [API Cheat Sheet](/en/appendix/api.md)

@@ -4,7 +4,7 @@
 
 # sqltoy-orm
 
-> JPA-style object CRUD with SQL-first querying — one SQL across 25 databases
+> JPA-style object CRUD with SQL-first querying — one SQL across 26 databases
 
 - An intuitive dynamic-SQL style — SQL you can run directly in any database client
 - Cache Translate · Pagination Optimize · Fast Pagination · Cross-DB Function Adaptation

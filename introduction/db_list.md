@@ -1,6 +1,6 @@
 # 支持的数据库
 
-sqltoy 内置 25 种数据库方言（`dialect`，6.0 新增 SAP HANA，6.0.5 新增瀚高 HighGo），并通过 `DialectFactory` 自动识别数据库类型、适配分页与函数。只要数据库提供 JDBC 驱动，sqltoy 即可对其进行查询。
+sqltoy 内置 26 种数据库方言（`dialect`，6.0 新增 SAP HANA，6.0.5 新增瀚高 HighGo，6.0.10 新增 TDengine，6.0.21 新增 Apache IoTDB 2.0 表模型），并通过 `DialectFactory` 自动识别数据库类型、适配分页与函数。只要数据库提供 JDBC 驱动，sqltoy 即可对其进行查询。
 
 ## 主流关系型数据库
 
@@ -16,7 +16,7 @@ ClickHouse、Doris、StarRocks、Greenplum、Impala（Kudu）
 
 ## 时序数据库
 
-TDengine（IoT 时序库，支持**查询 + 对象插入**，详见 [TDengine 时序数据库支持](/dialect/sqltoy_tdengine.md)）
+TDengine（IoT 时序库，支持**查询 + 对象插入**，详见 [TDengine 时序数据库支持](/dialect/sqltoy_tdengine.md)）、Apache IoTDB（2.0 表模型，按 JDBC URL 参数 `sql_dialect=table` 识别）
 
 ## NoSQL
 
