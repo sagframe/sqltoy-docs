@@ -1,13 +1,13 @@
 # 6.0 升级指南
 
-从 5.6.x 升级到 6.0 线（当前 6.0.22）的变更点与注意事项。变更内容均对照 6.0 源码核实。
+从 5.6.x 升级到 6.0 线（当前 6.0.23）的变更点与注意事项。变更内容均对照 6.0 源码核实。
 
 ## 一、环境要求
 
 | 项 | 要求 |
 | --- | --- |
-| JDK | **17+**（面向 Spring Boot 3/4）；JDK 8 项目请使用 `5.6.103.jre8`（独立分支维护，已同步至 6.0.22 核心，含本指南第二/三节的 API 与包变更，支持 quickvo-maven-plugin 插件） |
-| 依赖坐标 | 不变：`com.sagframe:sagacity-sqltoy`（及 spring / spring-starter / solon-plugin），仅版本号升级为 6.0.22；Quarkus 用户另加 `sagacity-sqltoy-quarkus:1.0.6`（扩展独立版本线） |
+| JDK | **17+**（面向 Spring Boot 3/4）；JDK 8 项目请使用 `5.6.104.jre8`（独立分支维护，已同步至 6.0.23 核心，含本指南第二/三节的 API 与包变更，支持 quickvo-maven-plugin 插件） |
+| 依赖坐标 | 不变：`com.sagframe:sagacity-sqltoy`（及 spring / spring-starter / solon-plugin），仅版本号升级为 6.0.23；Quarkus 用户另加 `sagacity-sqltoy-quarkus:1.0.7`（扩展独立版本线） |
 | 配置参数 | `spring.sqltoy.*` 在 6.0.2 的 58 个参数基础上新增 2 个：`realDialectFirst`（6.0.3 新增）、`ddlLowerOrUpper`（6.0.3 起暴露为 starter 属性），其余参数无增减（后续版本新增参数见下文各版本章节，均为可选项），存量配置无需调整 |
 
 ## 二、API 变更（需要改代码）
@@ -637,9 +637,24 @@ Instr 位置参数保序（`charindex/position/locate(?,?)` 静默错绑修复�
 
 **升级提示**：本版未发现需要修改业务代码的破坏性 API 变更；Oracle/DM 的 LOB 绑定与 DDL 输出改为按实际字段类型处理，使用 quickvo LOB 映射或自动 DDL 的项目建议回归实体写入与建表脚本。Quarkus 扩展 **1.0.6** 依赖 core 6.0.22，基线 Quarkus 4.0.2.1 / Java 21+。
 
-## 二十四、升级步骤建议
+## 二十四、6.0.23 更新说明（2026-12-25）
 
-1. 依赖版本号统一升级为 6.0.22（starter / spring / solon-plugin 与 core 同版本）；使用 Quarkus 时引入 `sagacity-sqltoy-quarkus:1.0.6`（扩展独立版本线，要求 Java 21）；
+1. **新增 `date-diff` 参数过滤器**：在 Java 侧计算两个日期参数的差值并绑定为单个参数，SQL 内只引用目标参数，不再依赖方言 `datediff` 函数转换，规避 `datediff(?,?)` 双位置占位符在 Kingbase 等库的绑定/重载判定问题。XML：`<date-diff param="days" params="beginDate,endDate" increment-unit="days"/>`；fluent：`QueryExecutor.dateDiff(target, first, second[, unit])` / `ParamsFilter.dateDiff(target[, unit])`。支持 `days/hours/minutes/seconds/milliseconds/months/years`（默认 `days`；月/年为日历分量差，与 SQL `datediff` 一致）；差值为 `params[1] - params[0]`（带符号），任一源参数为 null/空白或无法解析时目标参数置 null。源参数必须恰为 2 个，目标参数须为 SQL 声明参数且不得与源参数同名，非法单位等配置错误在解析期抛异常；XSD 已登记。
+2. **`to-date` 支持季度关键词**：`format` 新增 `first_of_quarter`/`last_of_quarter`（兼容 `first_quarter_day`、`first_day_of_quarter`、`last_quarter_day`、`last_day_of_quarter` 等别名），按框架时区计算季度首末日；XSD 枚举同步登记 `FIRST_OF_QUARTER`/`LAST_OF_QUARTER`。
+3. **日期链路时区统一到 `sqltoy.default_zone`【跨时区部署行为修正，升级需注意】**：DateUtil 转换/`now()`/`getSdf`、参数过滤器周分支、IdUtil 业务日期、方言默认值以及 BeanUtil/SqlUtil/SqlUtilsExt/XMLUtil 全链路按框架配置时区处理（未配置时回退 JVM 默认时区，**未配置时零行为变化**）；修复跨时区部署（`default_zone` ≠ JVM 时区）下周起始/结束错一天、当前时间默认值偏移等问题。
+4. **JDBC 墙钟语义对齐**：`java.sql.Date/Time/Timestamp` 按 JDBC 驱动以 JVM 默认时区渲染的墙钟容器处理，与 `java.util.Date`/`java.time` 互转统一先取墙钟字段再编码，消除跨时区双重换算偏移；`TIMESTAMP_WITH_TIMEZONE` 列保留瞬时语义；翻译缓存 SQL 检测时间实参同口径对齐，检测 service 首参类型解析与 `BeanUtil.invokeMethod` 首个选取口径一致。
+5. **1901 年前历史时间戳偏移修复**：瞬时↔墙钟互转统一走遗留日历（GregorianCalendar）模型，消除 Asia/Shanghai 等时区首个转换点之前 JDBC raw offset（+08:00）与 java.time LMT（+08:05:43）两套规则混用造成的 5 分 43 秒墙钟偏移（MySQL 真库实证）；1901 年之后与 java.time 结果逐毫秒一致。
+6. **`getZoneId` 热路径缓存**：volatile 不可变快照（配置字符串→ZoneId），单次调用开销由约 103ns 降至 16-19ns；运行期配置变更即时跟随，非法时区仍响亮报错。
+7. **达梦 BLOB 弹性更新修复**：BLOB 列（含 `VARBINARY + nativeType=blob` 族 quickvo 映射）弹性更新的 null 参数 coalesce 使用 `cast(? as BLOB)` 定型，与文本 LOB 及 merge 侧同口径，规避"无效的数据类型"报错（达梦真库实证）；普通 VARBINARY 不受影响。
+8. **MySQL LOB DDL 长度修饰剔除**：`LONGTEXT(100)`/`LONGBLOB(100)` 等形态去除括号长度修饰（MySQL LONG/MEDIUM/TINY TEXT/BLOB 不支持 `(M)` 语法），避免生成非法建表语句。
+9. **Kingbase MySQL 模式函数适配继续收敛**：`date_trunc/trunc` MySQL 系 `DATE(x)` 改标准 `CAST(x AS DATE)`（Kingbase 不接受 `DATE(x)` 写法）；H2 week 截断位置占位符改单绑定标量子查询；`trunc/date_trunc` 增加位置占位符数量守卫；`add_months`/`date_add` 族双位置占位符绑定顺序保护；`dateadd` 引号单位在非 H2 方言按目标方言正常转换。
+10. **验证**：core 全量回归 3828 例 0 失败 1 错误（既有 H2 `substr` 混合形态探针，非本版引入）、159 跳过；跨时区与 1901 年前修复经 MySQL 真库实证，达梦 BLOB 弹性更新经达梦真库实证，Kingbase MySQL 模式函数形态经 Kingbase 真库实证；新增 `date-diff` 全链路、跨时区双向、遗留日历模型、ZoneId 缓存、XMLUtil 类型转换等回归测试。
+
+**升级提示**：核心依赖升级为 `6.0.23`，Quarkus 项目升级扩展至 `1.0.7`。配置了 `sqltoy.default_zone` 且与 JVM 默认时区不同的项目：周分支、当前时间默认值、`java.sql` 类型转换等将修正为按配置时区处理——这是本版的预期修复，建议升级后回归日期相关查询与写入；涉及 1901 年前历史日期的实体，建议回归读写往返。`date-diff` 为新增能力，既有 SQL 内 `datediff` 写法不受影响；本版未发现需要修改业务代码的破坏性 API 变更。
+
+## 二十五、升级步骤建议
+
+1. 依赖版本号统一升级为 6.0.23（starter / spring / solon-plugin 与 core 同版本）；使用 Quarkus 时引入 `sagacity-sqltoy-quarkus:1.0.7`（扩展独立版本线，要求 Java 21）；
 2. 全局搜索 `parallQuery` / `ParallQuery`，改为 `parallelQuery` / `ParallelQuery`（IDE 重命名即可）；
 3. 如有自定义 `DataSourceCallbackHandler` 实现，把 `doConnection` 签名调整为 `DBProfile` 参数；
 4. 如引用了上表所列框架内部工具类，按新包位置调整 import；

@@ -1,13 +1,13 @@
 # Upgrade to 6.0.x
 
-Changes and notes for upgrading from 5.6.x to the 6.0 line (currently 6.0.22). All changes have been verified against the 6.0 source code.
+Changes and notes for upgrading from 5.6.x to the 6.0 line (currently 6.0.23). All changes have been verified against the 6.0 source code.
 
 ## 1. Environment Requirements
 
 | Item | Requirement |
 | --- | --- |
-| JDK | **17+** (targeting Spring Boot 3/4); JDK 8 projects should use `5.6.103.jre8` (maintained on its own branch; core synced through 6.0.22, including the API/package changes in sections 2/3 of this guide; also works with the quickvo-maven-plugin) |
-| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.22; Quarkus users additionally add `sagacity-sqltoy-quarkus:1.0.6` (independent version line) |
+| JDK | **17+** (targeting Spring Boot 3/4); JDK 8 projects should use `5.6.104.jre8` (maintained on its own branch; core synced through 6.0.23, including the API/package changes in sections 2/3 of this guide; also works with the quickvo-maven-plugin) |
+| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.23; Quarkus users additionally add `sagacity-sqltoy-quarkus:1.0.7` (independent version line) |
 | Configuration parameters | Two parameters are added on top of the 58 `spring.sqltoy.*` parameters of 6.0.2: `realDialectFirst` (new in 6.0.3) and `ddlLowerOrUpper` (exposed as a starter property since 6.0.3); all other parameters are unchanged (parameters added in later versions are covered in their respective sections below and are all optional), and existing configuration files need no adjustment |
 
 ## 2. API Changes (Code Changes Required)
@@ -637,9 +637,24 @@ Instr positional-parameter order preservation (`charindex/position/locate(?,?)` 
 
 **Upgrade notes**: no breaking API changes requiring business-code edits were found; Oracle/DM LOB binding and DDL output now follow the actual field type, so projects using quickvo LOB mappings or automatic DDL should regression-test entity writes and DDL scripts. Quarkus extension **1.0.6** depends on core 6.0.22 and targets Quarkus 4.0.2.1 / Java 21+.
 
-## 24. Recommended Upgrade Steps
+## 24. What's New in 6.0.23 (2026-12-25)
 
-1. Upgrade the dependency version numbers uniformly to 6.0.22 (starter / spring / solon-plugin use the same version as core); for Quarkus add `sagacity-sqltoy-quarkus:1.0.6` (independent version line, requires Java 21);
+1. **New `date-diff` parameter filter**: computes the difference of two date parameters in Java and binds it as a single parameter, so the SQL references only the target parameter instead of relying on dialect `datediff` conversion — avoiding the two-positional-placeholder binding/overload ambiguity of `datediff(?,?)` on Kingbase and similar databases. XML: `<date-diff param="days" params="beginDate,endDate" increment-unit="days"/>`; fluent: `QueryExecutor.dateDiff(target, first, second[, unit])` / `ParamsFilter.dateDiff(target[, unit])`. Supports `days/hours/minutes/seconds/milliseconds/months/years` (default `days`; months/years use calendar-component differences, matching SQL `datediff`). The value is `params[1] - params[0]` (signed); if either source is null/blank or unparseable the target is set to null. Exactly two source params are required, the target must be a declared SQL parameter and must not share a name with a source; invalid units and other configuration errors fail loudly at parse time; registered in the XSD.
+2. **`to-date` quarter keywords**: `format` gains `first_of_quarter`/`last_of_quarter` (aliases `first_quarter_day`, `first_day_of_quarter`, `last_quarter_day`, `last_day_of_quarter`), computing quarter boundaries in the framework timezone; the XSD enumerations `FIRST_OF_QUARTER`/`LAST_OF_QUARTER` are registered.
+3. **Date/timezone handling unified on `sqltoy.default_zone` (cross-timezone deployment behaviour fix — upgrade attention)**: DateUtil conversions/`now()`/`getSdf`, the parameter-filter week branch, IdUtil business dates, dialect defaults, and BeanUtil/SqlUtil/SqlUtilsExt/XMLUtil all follow the framework timezone (falling back to the JVM default when unset — **zero behaviour change when unset**); fixes week start/end being off by a day and current-time defaults shifting when `default_zone` ≠ JVM zone.
+4. **JDBC wall-clock semantics aligned**: `java.sql.Date/Time/Timestamp` are treated as wall-clock containers rendered by the JDBC driver in the JVM default zone; conversions with `java.util.Date`/`java.time` take wall-clock fields first and then encode, removing double-conversion offsets across timezones; `TIMESTAMP_WITH_TIMEZONE` columns keep instant semantics; translate-cache SQL time-argument detection uses the same convention, and service-check first-parameter type resolution matches the first-pick rule of `BeanUtil.invokeMethod`.
+5. **Pre-1901 historical timestamp drift fixed**: instant↔wall-clock conversion goes through the legacy calendar (GregorianCalendar) model, eliminating the 5m43s wall-clock skew caused by mixing JDBC raw offset (+08:00) with java.time LMT (+08:05:43) before the first transition in zones such as Asia/Shanghai (verified on a real MySQL server); after 1901 results match java.time to the millisecond.
+6. **`getZoneId` hot-path cache**: a volatile immutable snapshot (config string → ZoneId) cuts a call from ~103ns to 16–19ns; runtime config changes are followed immediately, and invalid zones still fail loudly.
+7. **DM elastic BLOB update fix**: null parameters in elastic updates of BLOB columns (including `VARBINARY + nativeType=blob` quickvo mappings) are coalesced with `cast(? as BLOB)`, matching text LOB and merge conventions and avoiding "invalid data type" errors (verified on a real DM database); plain VARBINARY is unaffected.
+8. **MySQL LOB DDL length modifiers stripped**: forms such as `LONGTEXT(100)`/`LONGBLOB(100)` drop the parenthesized length modifier (MySQL LONG/MEDIUM/TINY TEXT/BLOB do not accept `(M)` syntax), preventing invalid CREATE TABLE statements.
+9. **Kingbase MySQL-mode function compatibility continues**: `date_trunc/trunc` MySQL-family `DATE(x)` becomes the standard `CAST(x AS DATE)` (Kingbase rejects `DATE(x)`); the H2 week-truncation positional placeholder becomes a single-binding scalar subquery; `trunc/date_trunc` gain positional-placeholder count guards; `add_months`/`date_add` families protect the binding order of two positional placeholders; quoted units in `dateadd` convert normally to the target dialect on non-H2 dialects.
+10. **Verification**: core full regression 3828 cases — 0 failures, 1 error (the pre-existing H2 mixed-shape `substr` probe, not introduced here), 159 skipped; cross-timezone and pre-1901 fixes verified on a real MySQL server, DM elastic BLOB updates on a real DM server, and Kingbase MySQL-mode function shapes on a real Kingbase server; new regression tests cover the full `date-diff` path, bidirectional cross-timezone conversion, the legacy calendar model, the ZoneId cache and XMLUtil type conversion.
+
+**Upgrade notes**: upgrade the core dependency to `6.0.23` and, for Quarkus projects, the extension to `1.0.7`. Projects that set `sqltoy.default_zone` to a zone other than the JVM default: the week branch, current-time defaults and `java.sql` type conversions now follow the configured zone as intended — regression-test date queries and writes after upgrading. Entities with pre-1901 dates should have read/write round-trips regression-tested. `date-diff` is a new capability; existing SQL `datediff` usage is unaffected. No breaking API changes requiring business-code edits were found in this release.
+
+## 25. Recommended Upgrade Steps
+
+1. Upgrade the dependency version numbers uniformly to 6.0.23 (starter / spring / solon-plugin use the same version as core); for Quarkus add `sagacity-sqltoy-quarkus:1.0.7` (independent version line, requires Java 21);
 2. Search globally for `parallQuery` / `ParallQuery` and change them to `parallelQuery` / `ParallelQuery` (an IDE rename is enough);
 3. If you have custom `DataSourceCallbackHandler` implementations, adjust the `doConnection` signature to take a `DBProfile` parameter;
 4. If you reference the framework internal utility classes listed in the table above, adjust the imports to their new package locations;
