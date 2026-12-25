@@ -9,8 +9,8 @@
 <dependency>
     <groupId>com.sagframe</groupId>
     <artifactId>sagacity-sqltoy-quarkus</artifactId>
-    <!-- 扩展独立版本线(首发 1.0.0,当前 1.0.6),不随 core 的版本号;扩展内部依赖对应的 sqltoy core -->
-    <version>1.0.6</version>
+    <!-- 扩展独立版本线(首发 1.0.0,当前 1.0.7),不随 core 的版本号;扩展内部依赖对应的 sqltoy core -->
+    <version>1.0.7</version>
 </dependency>
 ```
 

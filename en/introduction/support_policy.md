@@ -8,9 +8,9 @@ This page exists because "is it maintained?" is the first question a team asks b
 
 | Line | Status | Baseline | Notes |
 | --- | --- | --- | --- |
-| **6.0.x core** | Active — features and fixes | JDK 17+, Spring Boot 3.x–4.x | Current release: `6.0.22` |
-| **5.6.103.jre8** | JDK 8 mirror | JDK 8 | Maintained on its own branch; core synced through `6.0.22`, includes the 6.0 API/package changes; works with `quickvo-maven-plugin` |
-| **sagacity-sqltoy-quarkus 1.0.x** | Active, independent version line | Quarkus 4.0.2.1 / Java 21+ | First released as `1.0.0` with core 6.0.16, current `1.0.6`; Quarkus 3.x LTS is **not** adapted |
+| **6.0.x core** | Active — features and fixes | JDK 17+, Spring Boot 3.x–4.x | Current release: `6.0.23` |
+| **5.6.104.jre8** | JDK 8 mirror | JDK 8 | Maintained on its own branch; core synced through `6.0.23`, includes the 6.0 API/package changes; works with `quickvo-maven-plugin` |
+| **sagacity-sqltoy-quarkus 1.0.x** | Active, independent version line | Quarkus 4.0.2.1 / Java 21+ | First released as `1.0.0` with core 6.0.16, current `1.0.7`; Quarkus 3.x LTS is **not** adapted |
 
 Adapters share the core version number: `sagacity-sqltoy-spring-starter` (Spring Boot), `sagacity-sqltoy-spring` (traditional Spring), `sagacity-sqltoy-solon-plugin` (Solon), `sagacity-sqltoy` (plain Java).
 
@@ -44,9 +44,9 @@ Security-sensitive reports: open an issue that says only "security issue, please
 
 ## 6. Compatibility we do commit to
 
-- **JDK**: 17+ for 6.0.x; JDK 8 through `5.6.103.jre8`.
-- **Frameworks**: Spring Boot 3.x/4.x via the starter, traditional Spring, Solon, Quarkus 4.0.2 (Java 21), or plain Java.
-- **Databases**: the 25 dialects listed in [Supported Databases](/introduction/db_list.md). Coverage is not uniform — features that depend on database capabilities (window functions, dialect-specific DDL) follow the database, and the dialect page says which is which. **SQL Server is supported from 2016+** (second/millisecond differences use `DATEDIFF_BIG` since 6.0.19); Kingbase is treated as PostgreSQL — MySQL/Oracle compatibility modes must configure `dialect=mysql/oracle` explicitly (OceanBase likewise).
+- **JDK**: 17+ for 6.0.x; JDK 8 through `5.6.104.jre8`.
+- **Frameworks**: Spring Boot 3.x/4.x via the starter, traditional Spring, Solon, Quarkus 4.0.2.1 (Java 21), or plain Java.
+- **Databases**: the 26 dialects listed in [Supported Databases](/introduction/db_list.md). Coverage is not uniform — features that depend on database capabilities (window functions, dialect-specific DDL) follow the database, and the dialect page says which is which. **SQL Server is supported from 2016+** (second/millisecond differences use `DATEDIFF_BIG` since 6.0.19); Kingbase is treated as PostgreSQL — MySQL/Oracle compatibility modes must configure `dialect=mysql/oracle` explicitly (OceanBase likewise).
 - **Native image**: GraalVM native builds are supported, with build-time registration. A native-only failure is treated as a bug, not as an unsupported configuration.
 
 ## 7. What we do not promise
@@ -54,7 +54,7 @@ Security-sensitive reports: open an issue that says only "security issue, please
 - No "LTS" label, and no maintenance branches for arbitrary older patches; fixes land on the current `6.0.x` release.
 - No SLA, no guaranteed response time, no roadmap dates.
 - No promise that every combination of Spring / Quarkus / JDK versions is tested. The tested combinations are the ones in the table above.
-- No commitment that a feature works identically on all 25 databases.
+- No commitment that a feature works identically on all 26 databases.
 
 ## 8. License and the real long-term guarantee
 
