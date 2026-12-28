@@ -652,9 +652,21 @@ Instr 位置参数保序（`charindex/position/locate(?,?)` 静默错绑修复�
 
 **升级提示**：核心依赖升级为 `6.0.23`，Quarkus 项目升级扩展至 `1.0.7`。配置了 `sqltoy.default_zone` 且与 JVM 默认时区不同的项目：周分支、当前时间默认值、`java.sql` 类型转换等将修正为按配置时区处理——这是本版的预期修复，建议升级后回归日期相关查询与写入；涉及 1901 年前历史日期的实体，建议回归读写往返。`date-diff` 为新增能力，既有 SQL 内 `datediff` 写法不受影响；本版未发现需要修改业务代码的破坏性 API 变更。
 
-## 二十五、升级步骤建议
+## 二十五、6.0.24 更新说明（2026-12-28）
 
-1. 依赖版本号统一升级为 6.0.23（starter / spring / solon-plugin 与 core 同版本）；使用 Quarkus 时引入 `sagacity-sqltoy-quarkus:1.0.7`（扩展独立版本线，要求 Java 21）；
+1. **lambda 链式 API 正确性修复版**：聚合终端（max/min/sum/avg）执行后还原注入的临时聚合列，构建器可继续复用（此前残留导致后续 find() 返回空壳实体、count()=1、exists() 恒 true）；单表聚合不再切 join 通道，`exists(Outer.of(...))` 表名限定形态保持一致；`Query.getValue()` 复用 build() 修复 `.entity(params)` 条件参数丢失并传递 lockMode。
+2. **条件引擎与复用健壮性**：`strict()` 拒绝空 IN 族（in/notIn/inb 空集合、inSql 空白子查询）防扩大 DML 范围；渲染中途不再吞掉挂起的显式 OR；where 装配失败回滚已固化片段、保留待装配器供干净重试（与 set 通道回滚对称）；`inSql/having/last/JoinCol.raw` 四入口统一拒绝裸写 `:pN`（防静默错绑内部参数），字面量 `':p1'` 不误拒；`having` 守卫统一受 condition 门控；嵌套 `and(n -> n.exists(...Outer...))` 的通道切换守卫可见。
+3. **类型校验对齐绑定层**：byte[] 二进制列 eq/ne/in 按标量整体绑定放行（此前误拒）；String 字段绑枚举值放行；BOOLEAN 列绑 Integer 0/1 装配期归一为 Boolean（==1→true）修复 PostgreSQL `operator does not exist: boolean = integer`；BIT（MySQL tinyint(1)）保持 Integer 原样 setInt，任意状态码不受影响。
+4. **join 渲染守卫**：`on()` 必须关联新 join 实体（防笛卡尔积致全表 DML），先校验后提交；`from(异表)` 强制 join 通道；`selectAll(Class)` 投影翻译 anti-no-op；`fromFast` 别名禁用 `sqN/sqd` 命名域、失败不再静默替换内层；join set 非 @Column 属性装配期拒绝；select 别名大小写不敏感查重；SQLServer 递归 CTE 外连接守卫；`ExcludeCols`/`getDeleteClasses` 不可变视图。
+5. **更新/删除复用失败原子性**：setExpr 的 `:name` 归一为唯一内部参数防撞号错绑（拒绝 `?` 与 `:name` 混用及多个 `:name`）；单表同列 set+setExpr 去重保留最后一次；单表/join set 装配失败内容快照回滚（杜绝重试静默应用前半部分 set / 静默落库错误值）；`deleteTables` 登记期校验+失败自清理；单表 update/delete 根级 orderBy 守卫首次即拒；嵌套 exists NPE 修复。
+6. **API 对称**：`notInIfPresent` 补齐 varargs 重载。
+7. **验证**：lambda 模块 633 测试全绿（失败原子性/复用双通道 parity/类型绑定契约/raw 入口统一）；MySQL 9.7 / PostgreSQL 18 / SQLServer 2022 真库方言矩阵 8 特性三库全绿。
+
+**升级提示**：核心依赖升级为 `6.0.24`；Quarkus 扩展仍 `1.0.7`（内部依赖 core 6.0.24）。本版把既往静默的错误用法收紧为响亮拒绝（`on()` 笛卡尔积、raw 裸写 `:pN`、聚合与 orderBy 组合、select 别名仅大小写不同等），升级后若出现新的 `DataAccessException` 多为暴露此前被掩盖的缺陷；使用 lambda join 更新/删除、聚合终端、构建器复用（执行后追加条件/set 再执行）的项目建议回归。PostgreSQL 项目 BOOLEAN 列绑 Integer 0/1 修正为按布尔比较，BIT/tinyint(1) 状态码查询行为不变。本版未发现破坏性 API 变更。
+
+## 二十六、升级步骤建议
+
+1. 依赖版本号统一升级为 6.0.24（starter / spring / solon-plugin 与 core 同版本）；使用 Quarkus 时引入 `sagacity-sqltoy-quarkus:1.0.7`（扩展独立版本线，要求 Java 21）；
 2. 全局搜索 `parallQuery` / `ParallQuery`，改为 `parallelQuery` / `ParallelQuery`（IDE 重命名即可）；
 3. 如有自定义 `DataSourceCallbackHandler` 实现，把 `doConnection` 签名调整为 `DBProfile` 参数；
 4. 如引用了上表所列框架内部工具类，按新包位置调整 import；
