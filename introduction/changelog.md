@@ -4,6 +4,7 @@
 
 | 版本 | 要点 | 详见 |
 | --- | --- | --- |
+| **6.0.24** | **lambda 链式 API 正确性修复**：聚合终端（max/min/sum/avg）执行后还原注入列可复用、单表聚合不切通道；`strict()` 拒绝空 IN 族；where 装配失败回滚、渲染保留挂起 OR；`inSql/having/last/JoinCol.raw` 统一拒绝裸写 `:pN`（防静默错绑）；类型校验对齐绑定层（byte[]/枚举放行、BOOLEAN 列绑 Integer 归一修复 PostgreSQL `boolean=integer`）；`on()` 笛卡尔守卫、`from(异表)` 强制 join 通道、select 别名大小写查重、SQLServer 递归外连接守卫；单表/join set 装配失败内容快照回滚、setExpr 参数唯一防错绑、deleteTables 原子性。lambda 633 测试 + MySQL/PG/SQLServer 真库方言矩阵 8 特性三库全绿；Quarkus 扩展仍 **1.0.7**（内部依赖 core 6.0.24） | [二十五、6.0.24](/introduction/upgrade_6.0.md) · [发版说明](https://github.com/sagframe/sagacity-sqltoy/blob/6.0/release-6.0.24.md) |
 | **6.0.23** | **新增 `date-diff` 参数过滤器**（XML 与 fluent API，Java 侧计算两日期差值并绑定单参数，支持天/时/分/秒/毫秒/月/年）；**`to-date` 支持季度关键词** `first_of_quarter`/`last_of_quarter`；**日期链路时区统一到 `sqltoy.default_zone`** 并对齐 JDBC 墙钟语义（修复跨时区偏移与 1901 年前历史时间戳偏差）；`getZoneId` 热路径缓存；**达梦 BLOB 弹性更新 `cast(? as BLOB)` 定型**；MySQL LOB DDL 去除非法长度修饰；Kingbase MySQL 模式函数适配继续收敛；Quarkus 扩展 **1.0.7**（基线 4.0.2.1） | [二十四、6.0.23](/introduction/upgrade_6.0.md) · [发版说明](https://github.com/sagframe/sagacity-sqltoy/blob/6.0/release-6.0.23.md) |
 | **6.0.22** | **`extract/date_part` 新增 `EPOCH` 分量**（多方言时间差折秒）；**Kingbase MySQL 模式函数适配增强**（日期/字符串函数、动态 `TIMESTAMPADD`、负起点 `substr`）；**Oracle/DM 文本与二进制 LOB 修复**（CLOB/NCLOB/BLOB 元数据绑定、Oracle 11g ORA-01461、NCLOB `nvl` ORA-12704、DDL 目标类型映射）；**openGauss 系 boolean 更新 `cast(? as boolean)` 定型**；SQL Server 两参 `substr` 常量长度绑定；翻译缓存检测回调支持 `LocalDate`/`LocalDateTime`；Quarkus 扩展 **1.0.6**（基线 4.0.2.1） | [二十三、6.0.22](/introduction/upgrade_6.0.md) · [发版说明](https://github.com/sagframe/sagacity-sqltoy/blob/6.0/release-6.0.22.md) |
 | **6.0.21** | **updateByQuery 直接 set 字段 JDBC 类型错位修复**（恢复按目标字段类型传 paramsTypes，Oracle 11g CLOB ORA-01461 消除）；**ConcatWs 位置占位符守卫**（`?` 被复制导致绑定错位消除）；日期转换器重复 CAST 收敛（isTopLevelCastTo）；**新增 Apache IoTDB 2.0 表模型方言**；**行为变更**：ClickHouse 主键为空保存拒绝、TDengine 空主键（主时间戳）自动填充当前时间、core 日志/异常消息中译英（约 60 条）；依赖升级（httpclient5 5.7、HANA ngdbc 2.31.8、sqlite 3.55.0.0，starter 基于 spring-boot 4.2.1）；Quarkus 扩展 **1.0.5**（基线 4.0.2.1） | [二十二、6.0.21](/introduction/upgrade_6.0.md) · [changelog（源码）](https://github.com/sagframe/sagacity-sqltoy/blob/6.0/trunk/sqltoy-orm-core/changelog.md) |
@@ -26,7 +27,7 @@
 | **6.0.4** | 缓存翻译 rest 模式认证增强（basic/jwt，支持 token-url 登录、本地自签、静态 token）；函数适配完善（`nvl2`、负起点 `substr`、`curdate` 等）；修复 SubStr 负起点与 HH 时间 token 的静默错值 | [六、6.0.4](/introduction/upgrade_6.0.md) |
 | **6.0.3** | `<sql dialect="xxx">` 元素属性；`spring.sqltoy.realDialectFirst`；POJO 生成 DDL 增强（`@Partition`/`@PartitionDef`/`@MppTable`、Doris/StarRocks/ClickHouse/DB2/HANA/SQLite 专用生成器、`@Foreign` 参照动作）；分库分表并行执行修复 | [五、6.0.3](/introduction/upgrade_6.0.md) · [POJO 生成 DDL](/primarykey/sqltoy_ddl.md) |
 | **6.0.0** | JDK 17+；API 更名 `parallQuery`→`parallelQuery`（`ParallelQuery`）、`doConnection(conn, DBProfile)`；包结构调整（`PageOptimizeUtils`/`ParallelUtils`/`TranslateUtils` 等迁移）；新增 SAP HANA 方言 | [二、API 变更](/introduction/upgrade_6.0.md) · [三、包结构调整](/introduction/upgrade_6.0.md) |
-| 5.6.104.jre8 | JDK 8 线当前版本：独立分支维护，已同步至 6.0.23 核心（含 6.0 的 API/包变更，仍支持 quickvo-maven-plugin） | [环境要求](/introduction/upgrade_6.0.md) |
+| 5.6.104.jre8 | JDK 8 线当前版本：独立分支维护，已同步至 6.0.24 核心（含 6.0 的 API/包变更，仍支持 quickvo-maven-plugin） | [环境要求](/introduction/upgrade_6.0.md) |
 
 ## 怎么看某个版本改了什么
 
