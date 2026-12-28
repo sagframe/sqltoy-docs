@@ -1,13 +1,13 @@
 # Upgrade to 6.0.x
 
-Changes and notes for upgrading from 5.6.x to the 6.0 line (currently 6.0.23). All changes have been verified against the 6.0 source code.
+Changes and notes for upgrading from 5.6.x to the 6.0 line (currently 6.0.24). All changes have been verified against the 6.0 source code.
 
 ## 1. Environment Requirements
 
 | Item | Requirement |
 | --- | --- |
-| JDK | **17+** (targeting Spring Boot 3/4); JDK 8 projects should use `5.6.104.jre8` (maintained on its own branch; core synced through 6.0.23, including the API/package changes in sections 2/3 of this guide; also works with the quickvo-maven-plugin) |
-| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.23; Quarkus users additionally add `sagacity-sqltoy-quarkus:1.0.7` (independent version line) |
+| JDK | **17+** (targeting Spring Boot 3/4); JDK 8 projects should use `5.6.104.jre8` (maintained on its own branch; core synced through 6.0.24, including the API/package changes in sections 2/3 of this guide; also works with the quickvo-maven-plugin) |
+| Dependency coordinates | Unchanged: `com.sagframe:sagacity-sqltoy` (plus spring / spring-starter / solon-plugin); only the version number is upgraded to 6.0.24; Quarkus users additionally add `sagacity-sqltoy-quarkus:1.0.7` (independent version line) |
 | Configuration parameters | Two parameters are added on top of the 58 `spring.sqltoy.*` parameters of 6.0.2: `realDialectFirst` (new in 6.0.3) and `ddlLowerOrUpper` (exposed as a starter property since 6.0.3); all other parameters are unchanged (parameters added in later versions are covered in their respective sections below and are all optional), and existing configuration files need no adjustment |
 
 ## 2. API Changes (Code Changes Required)
